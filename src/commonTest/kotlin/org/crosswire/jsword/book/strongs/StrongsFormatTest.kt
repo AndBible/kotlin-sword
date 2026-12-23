@@ -1,0 +1,117 @@
+package org.crosswire.jsword.book.strongs
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+class StrongsFormatTest {
+    private fun tokensOf(osis: String) = StrongsTokenizer.tokens(parseFragment(osis)).map { it.text }
+
+    private fun plain(number: String) = TaggedNumber(number, null, false, emptyList())
+
+    @Test
+    fun tokensMatchFixtures() = strongsFixtures.forEach { assertEquals(it.tokens, tokensOf(it.osis), it.name) }
+
+    @Test
+    fun checksMatchFixtures() = strongsFixtures.forEach { assertEquals(it.chk, verseCheck(it.tokens), it.name) }
+
+    @Test
+    fun fixtureTagsAreValidAndInRange() = strongsFixtures.forEach { fixture ->
+        val indexes = assertNotNull(StrongsTags.parse(fixture.tags), fixture.name).flatMap { it.indexes }
+        assertTrue(indexes.isNotEmpty(), fixture.name)
+        assertTrue(indexes.all { it in fixture.tokens.indices }, fixture.name)
+    }
+
+    @Test
+    fun expectedOsisOnlyAddsWordElements() = strongsFixtures.forEach {
+        assertEquals(it.osis, it.expectedOsis.replace(Regex("</?w\\b[^>]*>"), ""), it.name)
+        assertEquals(it.tokens, tokensOf(it.expectedOsis), it.name)
+    }
+
+    @Test
+    fun offsetsAreUtf16PositionsInTheirOwnTextNode() {
+        val content = parseFragment("x\uD800\uDF48y ja <hi>ei, me</hi>")
+        val tokens = StrongsTokenizer.tokens(content)
+        assertEquals(listOf(0 to 4, 5 to 7, 0 to 2, 4 to 6), tokens.map { it.start to it.end })
+        assertSame<Any>(content[0], tokens[1].node)
+        assertEquals("ei, me", tokens[3].node.text)
+    }
+
+    @Test
+    fun everythingBelowASkippedElementIsSkipped() {
+        for (open in listOf("note", "rdg", "figure", "title", "title canonical=\"false\"")) {
+            val close = open.substringBefore(' ')
+            assertEquals(
+                listOf("yksi", "kaksi"),
+                tokensOf("yksi <$open>a <title canonical=\"true\">b</title> <reference>c <hi>d</hi></reference></$close> kaksi"),
+                open,
+            )
+        }
+    }
+
+    @Test
+    fun checkIsUnsignedAndDependsOnTokenBorders() {
+        assertTrue(strongsFixtures.any { it.chk > Int.MAX_VALUE }, "no fixture has the top bit set")
+        // printf '' | sha256sum
+        assertEquals(0xe3b0c442L, verseCheck(emptyList()))
+        assertTrue(verseCheck(listOf("ab", "c")) != verseCheck(listOf("a", "bc")))
+    }
+
+    @Test
+    fun parsesSeveralNumbersAndUncertainty() = assertEquals(
+        listOf(
+            TagEntry(
+                listOf(4, 6),
+                listOf(TaggedNumber("G2258", "G1510", true, listOf("G2036", "G846")), plain("G3956")),
+                listOf("V-IAI-3S", "A-NPN"),
+            ),
+        ),
+        StrongsTags.parse("4,6=G2258~G1510?G2036|G846+G3956/V-IAI-3S+A-NPN"),
+    )
+
+    @Test
+    fun parsesInterleavedEntries() = assertEquals(
+        listOf(
+            TagEntry(listOf(3), listOf(plain("H216")), emptyList()),
+            TagEntry(listOf(4, 6), listOf(TaggedNumber("H1961", null, true, listOf("H935"))), emptyList()),
+            TagEntry(listOf(5), listOf(plain("H216")), emptyList()),
+        ),
+        StrongsTags.parse("3=H216;4,6=H1961?H935;5=H216"),
+    )
+
+    @Test
+    fun uncertaintyWithoutAlternatives() = assertEquals(
+        listOf(TagEntry(listOf(0), listOf(TaggedNumber("H1", null, true, emptyList()), plain("H2")), emptyList())),
+        StrongsTags.parse("0=H1?+H2"),
+    )
+
+    @Test
+    fun hebrewWithMorphIsAccepted() =
+        assertEquals(listOf(TagEntry(listOf(0), listOf(plain("H1")), listOf("N"))), StrongsTags.parse("0=H1/N"))
+
+    @Test
+    fun largestIndexIsAccepted() =
+        assertEquals(listOf(Int.MAX_VALUE), StrongsTags.parse("2147483647=H1")?.single()?.indexes)
+
+    @Test
+    fun malformedTagsAreNull() = listOf(
+        "x", "1=", "1=Z5", "1=H", "2=H1;1=H2", "1=H1;1=H2", "1=G1+G2/N-NSF", "-1=H1",
+        // numbers
+        "1=H0", "1=H01", "1=h1", "1=H1a", "1=H\u0661", "1=H1+", "1=+H1", "1=H1~", "1=H1~H02", "1=H1~H2~H3",
+        // uncertainty
+        "1=H1?|H2", "1=H1?H2|", "1=H1?H2||H3", "1=H1??", "1=H1?H2~H3", "1=H1|H2", "1=H1?H2?",
+        // indexes
+        "=H1", "H1", "+1=H1", "01=H1", "\u0661=H1", "1,=H1", ",1=H1", "2,1=H1", "1,1=H1", "2147483648=H1",
+        "99999999999999999999=H1", "1,3=H1;3=H2", "1,3=H1;2,3=H2",
+        // morphs
+        "1=G1/", "1=G1/N+", "1=G1/N+N", "1=G1/N_N", "1=G1/N/N", "1=G1/\u00C4",
+        // separators
+        ";", "1=H1;", ";1=H1", "1=H1;;2=H2", "1=H1=H2", " 1=H1", "1=H1 ", "1=H1\n", "1=H1; 2=H2",
+    ).forEach { assertNull(StrongsTags.parse(it), it) }
+
+    @Test
+    fun emptyTagsAreEmpty() = assertEquals(emptyList(), StrongsTags.parse(""))
+}

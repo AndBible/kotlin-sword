@@ -43,6 +43,8 @@ kotlin {
             implementation("com.squareup.okio:okio-fakefilesystem:3.9.0")
             // runTest for the suspend transport/installer tests; common because commonTest hosts them too.
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+            // Reads the shared Strong's add-on fixtures; keep in step with and-bible `kotlinxSerialization` (gradle/libs.versions.toml).
+            implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
         }
         jvmTest.dependencies {
             implementation("org.jdom:jdom2:2.0.6.1")
@@ -431,6 +433,29 @@ val generateK6FixtureSource by tasks.registering {
     }
 }
 kotlin.sourceSets.named("commonTest") { kotlin.srcDir(generateK6FixtureSource) }
+
+// The Strong's add-on fixtures, shared with the tagging pipeline, embedded for commonTest like the K6 fixtures.
+val generatedStrongsFixturesDir = layout.buildDirectory.dir("generated/ksword/commonTest/strongs")
+val generateStrongsFixtureSource by tasks.registering {
+    val input = layout.projectDirectory.file("src/commonTest/resources/strongs-addon/fixtures.json")
+    inputs.file(input).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(generatedStrongsFixturesDir)
+    doLast {
+        val out = generatedStrongsFixturesDir.get().file("org/crosswire/jsword/book/strongs/StrongsFixturesJson.kt").asFile
+        out.parentFile.mkdirs()
+        out.bufferedWriter().use { w ->
+            w.appendLine("// GENERATED from src/commonTest/resources/strongs-addon/fixtures.json. Do not edit.")
+            w.appendLine("package org.crosswire.jsword.book.strongs")
+            w.appendLine("import kotlin.io.encoding.Base64")
+            w.appendLine("import kotlin.io.encoding.ExperimentalEncodingApi")
+            w.appendLine("@OptIn(ExperimentalEncodingApi::class)")
+            w.appendLine("internal fun strongsFixturesJson(): String = Base64.decode(arrayOf<String>(")
+            JBase64.getEncoder().encodeToString(input.asFile.readBytes()).chunked(60_000).forEach { w.appendLine("    \"$it\",") }
+            w.appendLine(").joinToString(\"\")).decodeToString()")
+        }
+    }
+}
+kotlin.sourceSets.named("commonTest") { kotlin.srcDir(generateStrongsFixtureSource) }
 
 // iOS simulator tests: stream stdout/stderr so a test process that dies mid-test (SIGSEGV) still leaves its last
 // output in the CI log; the HTML report has nothing for a crashed process.
