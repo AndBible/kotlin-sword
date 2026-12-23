@@ -1,4 +1,4 @@
-rootProject.name = "jsword"
+rootProject.name = "kotlin-sword"
 
 pluginManagement {
     repositories {
@@ -19,3 +19,7 @@ dependencyResolutionManagement {
         google()
     }
 }
+
+// kdom (fi.sykero:kdom) is not published. Inside and-bible the root build includes it; a standalone build takes it from
+// a checkout beside this one (git clone https://github.com/Sykero-Software/kdom.git ../kdom).
+if (file("../kdom/settings.gradle.kts").isFile) includeBuild("../kdom")

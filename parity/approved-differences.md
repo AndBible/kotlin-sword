@@ -14,8 +14,8 @@ printed (`K6 APPROVED ...`) and pass; nothing else may differ. File format (read
 indent); `RULE <id>` entries are substring-matched, so keep the `RULE <id>:` wording. Rules are recognized by the
 parser's reported syntax (`UnsupportedSearchSyntaxException.syntax`) or the failure kinds, not by query text. Bracket
 input that is not a complete `[a TO b]` range is a parse error in both implementations and needs no entry. The test
-caches indexes in `jsword/build/k6-indexes` (keyed by module hash and index-shaping classes); run
-`rm -rf jsword/build/k6-indexes` before a gate run. Searches that the UI sends (all / any / phrase,
+caches indexes in `kotlin-sword/build/k6-indexes` (keyed by module hash and index-shaping classes); run
+`rm -rf kotlin-sword/build/k6-indexes` before a gate run. Searches that the UI sends (all / any / phrase,
 trailing `*`, `strong:`, the `+[range]` suffix) have no entry here; any such difference is a defect or goes to the
 user first (spec 6.3).
 

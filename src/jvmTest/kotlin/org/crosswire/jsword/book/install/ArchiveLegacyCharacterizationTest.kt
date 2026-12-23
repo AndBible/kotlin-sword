@@ -40,7 +40,7 @@ class ArchiveLegacyCharacterizationTest {
     @Test fun saveActualLegacyCache() {
         val root = Files.createTempDirectory("archive-legacy-cache").toFile()
         try {
-            val input = File("jsword/src/jvmTest/resources/k4-archives/mods.d.tar.gz")
+            val input = File("kotlin-sword/src/jvmTest/resources/k4-archives/mods.d.tar.gz")
                 .let { if (it.exists()) it else File("src/jvmTest/resources/k4-archives/mods.d.tar.gz") }
             val cache = File(input.parentFile, "legacy-mods.d.zip")
             ZipFile(cache).use { zip ->

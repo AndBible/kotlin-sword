@@ -8,11 +8,11 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-JSWORD="$(dirname "$HERE")"
-REPO="$(dirname "$JSWORD")"
+LIBRARY="$(dirname "$HERE")"
+REPO="$(dirname "$LIBRARY")"
 OUT="$REPO/.local/k6-corpus"
 CACHE="$OUT/.zips"
-HASHES="$JSWORD/parity/k6-corpus.sha256"
+HASHES="$LIBRARY/parity/k6-corpus.sha256"
 BASE="https://crosswire.org/ftpmirror/pub/sword/packages/rawzip"
 MODULES="ChiUns ChiUn JapKougo ThaiKJV GerBoLut GreVamvas Byz HebModern WLC AraSVD FarOPV CzeBKR RusSynodal FreCrampon MHC"
 LOCAL_MODULES="KJV FinPR"

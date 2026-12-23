@@ -96,7 +96,7 @@ A Java interface a consumer implements with a lambda (SAM) becomes `fun interfac
 Protected fields that subclasses read stay fields: `@JvmField protected var x`.
 
 ## 10. API parity gate (K1)
-`ApiParityTest` (in `:jsword:parityTest`) compares every public/protected member and the serialization
+`ApiParityTest` (in `:kotlin-sword:parityTest`) compares every public/protected member and the serialization
 members of each baseline class with the current code. Removed/changed = failure; additions only for
 `Companion`, enum `getEntries` and `$`-mangled `internal` methods, or via `oracle/api-allowlist.txt` with a reason. Read
 `build/reports/ksword/api-generic.txt` (generic signature differences) at review.
@@ -107,13 +107,13 @@ members of each baseline class with the current code. Removed/changed = failure;
 - Consumer (`:app`) edits forced by Kotlin syntax: 15 and-bible commits touching `app/src`
   (`git log --oneline dd03ff696..HEAD -- app/src`), 142 files, +422/-418 lines; mostly `!!` on honest
   nullable returns, `getX()`/`setX()` for overridden getters, `Companion` constant imports.
-- API parity allowlist: 173 entries (`grep -vc '^#' jsword/oracle/api-allowlist.txt`), all Kotlin
+- API parity allowlist: 173 entries (`grep -vc '^#' kotlin-sword/oracle/api-allowlist.txt`), all Kotlin
   artefacts (Cloneable direct supertype, protected -> public constructors of `internal` classes,
   `INSTANCE` fields, removed `equals`/`hashCode` redeclarations, `readObject` finality).
 - Gate numbers at M4: `jvmTest` 279 classes / 3411 tests / 0 failures; `parityTest` 5 classes / 27 tests /
   0 failures; `:app` suite 561 classes / 3808 tests / 0 failures.
 - Bugs noticed and left as is are listed in the commit bodies:
-  `git -C jsword log b9490121..HEAD --grep="left as is"`.
+  `git -C kotlin-sword log b9490121..HEAD --grep="left as is"`.
 - Lessons that became rules: ruling R7 (non-null returns where every path provably returns non-null,
   parameters conservative), R8 (`:app` overrides decide parameter types), caller-frame counting
   (`object` + `@JvmStatic` for `CallContext`/`ResourceUtil`/`CWClassLoader`), `getOsis` must return a
@@ -241,7 +241,7 @@ Full raw samples and XML are in the controller's Task 14 fix workspace; no earli
 
 ## 27. K4 replacements
 
-These rules extend the commonization replacements above. Keep the JVM implementation's observable behavior and API unless a narrowly documented platform limitation or approved K4 split says otherwise. `jsword/docs/k4-seams.md` is the detailed implementation inventory; this section is the portable conversion checklist.
+These rules extend the commonization replacements above. Keep the JVM implementation's observable behavior and API unless a narrowly documented platform limitation or approved K4 split says otherwise. `kotlin-sword/docs/k4-seams.md` is the detailed implementation inventory; this section is the portable conversion checklist.
 
 | JVM implementation or contract | K4 replacement/rule | Traps and required behavior |
 |---|---|---|
@@ -268,7 +268,7 @@ These rules extend the commonization replacements above. Keep the JVM implementa
 - The common `Content` and `Document` declarations each explicitly declare `final override fun equals(other: Any?): Boolean` and `final override fun hashCode(): Int`. JDOM's final methods require these declarations for compatible expect/actual scope; preserve final identity behavior rather than removing or loosening it.
 - An `actual interface` may retain additional members and supertypes beyond its `expect`. Keep the complete JVM `Book`, `BookDriver` and `SourceFilter` actual API and supertypes unchanged; the common expect is only the subset common code needs. Do not prune the JVM interface to match the forward declaration.
 - Name platform seam holders consistently with the platform operation, using the `*Seams.kt` naming pattern for declarations such as `BookSeams.kt`, `SourceFilterSeams.kt` and `PropertyMapSuperclassSeams.kt`. Keep platform implementations in their source-set-specific files.
-- KUri Java getters are explicit functions in common (`getPath()`, `getScheme()`, etc.), not Kotlin properties. Its exact constructors/functions are inventoried in `jsword/docs/k4-seams.md`; no `resolve` property or function is part of K4.
+- KUri Java getters are explicit functions in common (`getPath()`, `getScheme()`, etc.), not Kotlin properties. Its exact constructors/functions are inventoried in `kotlin-sword/docs/k4-seams.md`; no `resolve` property or function is part of K4.
 - Separate permanent platform operations (lexical File IO, formatting, clocks/schedulers, HTTP host access, archive/compression, JVM cloning/serialization and Java ABI bridges) from the temporary facade declarations/hooks. K5 Tasks 18/21 removed the `Content`/`Document` placeholders and `SourceFilter` forward declaration. `Book`/`BookDriver` and the `SwordFacadeHooks` were removed by K5b Task 10; see §29 and `docs/k4-seams.md`.
 - Record evidence at the scope it proves: JVM tests establish JVM behavior; Native source compilation establishes source-set/type compatibility only. It does not prove macOS link/runtime, filesystem semantics, locale behavior, GCD lifecycle, inflater behavior, fixture provisioning or emulator behavior.
 
@@ -308,7 +308,7 @@ retained compatibility boundaries and explicit differences, not facade placehold
 
 ## 29. K5b: book facade
 
-K5b moved the book facade (`Book`, `Books`, `AbstractBook*`, the Sword book classes, `OSISUtil`, the installers and their network members) to `commonMain`. `jsword/docs/k4-seams.md` holds the inventory and the deviation lists; this section is the conversion checklist.
+K5b moved the book facade (`Book`, `Books`, `AbstractBook*`, the Sword book classes, `OSISUtil`, the installers and their network members) to `commonMain`. `kotlin-sword/docs/k4-seams.md` holds the inventory and the deviation lists; this section is the conversion checklist.
 
 - **Registry-only construction.** Drivers, installer factories and the `sword` book driver are created through the plugin registry (`PluginRegistry`; the K5b inventory froze the resulting driver and installer order). No `Class.forName`, no reflection, no `getDriversByClass`.
 - **Events.** `BooksEvent`, `InstallerEvent` and `IndexStatusEvent` are plain classes (no `EventObject`) that keep `getSource()`; a null source is rejected, as in section 26. Listener lists are `CopyOnWriteList`, so listeners may add or remove themselves while an event is fired.
