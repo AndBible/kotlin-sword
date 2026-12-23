@@ -270,6 +270,36 @@ class StrongsOverlayTest {
         }
     }
 
+    /** An update of the Bible can leave an add-on behind; one line in the log is enough to see it. */
+    @Test fun aChapterThatFitsPoorlyIsReportedOncePerBook() {
+        val reports = ArrayList<String>()
+        val saved = StrongsOverlays.reportPoorFit
+        StrongsOverlays.reportPoorFit = { book, overlay, failed, checked -> reports += "${book.initials} ${overlay.id} $failed/$checked" }
+        try {
+            val book = book()
+            fun read(key: String, overlay: StrongsOverlay) =
+                withProvider({ overlay }) { book.getOsisIterator(book.getKey(key), true, false).forEach { _ -> } }
+            read("Gen 1:1-3", genesisOneThree)
+            assertEquals(emptyList(), reports, "every check fits")
+            val wrong = overlay { if (it == "Gen.1.2") null else StoredTags(-1, "0=H1") }
+            for (verse in 1..3) read("Gen 1:$verse", wrong)
+            assertEquals(emptyList(), reports, "single verses, as an index build reads them")
+            repeat(2) { read("Gen 1:1-3", wrong) }
+            assertEquals(listOf("K4RawText TestStrongs 2/2"), reports)
+        } finally {
+            StrongsOverlays.reportPoorFit = saved
+        }
+    }
+
+    @Test fun moreThanFivePercentOfAReadIsAPoorFit() {
+        fun poor(failed: Int, checked: Int) = StrongsFit().apply { repeat(checked) { add(it >= failed) } }.isPoor
+        assertFalse(poor(1, 20))
+        assertTrue(poor(2, 20))
+        assertTrue(poor(1, 19))
+        assertFalse(poor(1, 1))
+        assertFalse(poor(0, 0))
+    }
+
     @Test fun cancellationIsNotSwallowed() {
         val cancelled = overlay { throw CancellationException("cancelled") }
         withProvider({ cancelled }) { assertFailsWith<CancellationException> { read(book(), "Gen 1:1") } }
