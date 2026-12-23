@@ -1,6 +1,7 @@
 package org.crosswire.jsword.book.strongs
 
 import fi.sykero.kdom.Content
+import fi.sykero.kdom.Document
 import fi.sykero.kdom.Element
 import fi.sykero.kdom.Text
 import kotlinx.coroutines.CancellationException
@@ -59,9 +60,11 @@ object StrongsOverlays {
  * Wraps the tokens of [content], the OSIS of one verse as its source filter gives it, in `<w>` elements with the
  * numbers of [stored]. Text is never changed, only divided into more nodes.
  *
- * @return false when the check or the tags do not fit the verse; [content] is then untouched
+ * @return false when the check or the tags do not fit the verse, or when it has Strong's numbers already; [content] is
+ * then untouched
  */
 fun applyStrongs(content: MutableList<Content>, stored: StoredTags): Boolean {
+    if (content.any(::hasStrongs)) return false
     val tokens = StrongsTokenizer.tokens(content)
     if (verseCheck(tokens.map { it.text }) != stored.chk) return false
     val entries = StrongsTags.parse(stored.tags) ?: return false
@@ -81,12 +84,47 @@ fun applyStrongs(content: MutableList<Content>, stored: StoredTags): Boolean {
     return true
 }
 
+/** Whether the module itself gives a Strong's number in [content], which it can do without declaring the feature. */
+private fun hasStrongs(content: Content): Boolean = content is Element &&
+    (content.getAttributeValue(OSISUtil.ATTRIBUTE_W_LEMMA)?.contains(OSISUtil.LEMMA_STRONGS, ignoreCase = true) == true ||
+        content.content.any(::hasStrongs))
+
 /**
  * Text that [OSISUtil.getCanonicalText] appends without the space it otherwise puts between two text nodes, because
  * the Bible itself has no node border there.
+ *
+ * @property continues whether this is a later part of the text node that the preceding text comes from
  */
-internal class JoinedText(text: String) : Text(text) {
-    override fun shallowCopy(): Text = JoinedText(text)
+internal class JoinedText(text: String, val continues: Boolean) : Text(text) {
+    override fun shallowCopy(): Text = JoinedText(text, continues)
+}
+
+/** A `<w>` that [applyStrongs] added, as opposed to the module's own. It has one child, the text of a token. */
+private class AddedWord : Element(OSISUtil.OSIS_ELEMENT_W) {
+    override fun shallowCopy(): Element = AddedWord()
+}
+
+/**
+ * [document] as it is without the words [applyStrongs] added, with every divided text node in one piece again. This is
+ * a copy, because the OSIS can be shared; a document without such words is returned itself.
+ */
+internal fun withoutAddedStrongs(document: Document): Document =
+    if (document.content.any(::hasAddedWord)) document.clone().also { undivide(it.rootElement) } else document
+
+private fun hasAddedWord(content: Content): Boolean =
+    content is AddedWord || (content is Element && content.content.any(::hasAddedWord))
+
+private fun undivide(element: Element) {
+    if (element.content.any { it is AddedWord }) {
+        val joined = ArrayList<Content>()
+        for (child in element.removeContent()) {
+            val text = if (child is AddedWord) child.removeContent().single() as Text else child as? Text
+            val start = joined.lastOrNull() as? Text
+            if (text is JoinedText && text.continues && start != null) start.append(text.text) else joined += text ?: child
+        }
+        element.addContent(joined)
+    }
+    element.children.forEach(::undivide)
 }
 
 /** The nodes that replace [node]: its [words] (ascending) in `<w>`, and the text around them. */
@@ -96,9 +134,9 @@ private fun divide(node: Text, words: List<Pair<StrongsToken, TagEntry>>): List<
     val inSeg = node.parent?.name == OSISUtil.OSIS_ELEMENT_SEG
     fun piece(end: Int): Text {
         val text = node.text.substring(done, end)
-        val joined = done > 0 || inSeg
+        val continues = done > 0
         done = end
-        return if (joined) JoinedText(text) else Text(text)
+        return if (continues || inSeg) JoinedText(text, continues) else Text(text)
     }
     for ((token, entry) in words) {
         if (token.start > done) add(piece(token.start))
@@ -107,7 +145,7 @@ private fun divide(node: Text, words: List<Pair<StrongsToken, TagEntry>>): List<
     if (done < node.text.length) add(piece(node.text.length))
 }
 
-private fun wordElement(entry: TagEntry): Element = OSISUtil.factory().createW().apply {
+private fun wordElement(entry: TagEntry): Element = AddedWord().apply {
     setAttribute(OSISUtil.ATTRIBUTE_W_LEMMA, entry.numbers.joinToString(" ", transform = ::lemma))
     if (entry.morphs.isNotEmpty()) {
         setAttribute(OSISUtil.ATTRIBUTE_W_MORPH, entry.morphs.joinToString(" ") { "robinson:$it" })
@@ -116,7 +154,7 @@ private fun wordElement(entry: TagEntry): Element = OSISUtil.factory().createW()
 
 /** Only `strong:` is a number of the word for search; the other parts are for display. */
 private fun lemma(tagged: TaggedNumber): String = buildList {
-    add("strong:" + padded(tagged.number))
+    add(OSISUtil.LEMMA_STRONGS + padded(tagged.number))
     tagged.base?.let { add("strong.base:" + padded(it)) }
     if (tagged.unsure) add("strong.unsure:" + padded(tagged.number))
     tagged.alternatives.mapTo(this) { "strong.alt:" + padded(it) }

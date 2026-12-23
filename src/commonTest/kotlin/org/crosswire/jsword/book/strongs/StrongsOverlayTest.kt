@@ -1,12 +1,18 @@
 package org.crosswire.jsword.book.strongs
 
 import fi.sykero.kdom.Content
+import fi.sykero.kdom.Document
 import fi.sykero.kdom.Element
+import fi.sykero.kdom.Text
 import fi.sykero.kdom.output.Format
 import fi.sykero.kdom.output.XMLOutputter
+import fi.sykero.kdom.sax.Attributes
+import fi.sykero.kdom.sax.DefaultHandler
 import kotlinx.coroutines.CancellationException
 import okio.FileSystem
 import okio.Path
+import org.crosswire.common.xml.JDOMSAXEventProvider
+import org.crosswire.common.xml.SAXEventProvider
 import org.crosswire.jsword.book.Book
 import org.crosswire.jsword.book.BookData
 import org.crosswire.jsword.book.BookMetaData
@@ -99,6 +105,15 @@ class StrongsOverlayTest {
         assertUntouched(it.name, it.osis, StoredTags(it.chk, "0=H1;1=X"))
     }
 
+    /** Some modules have numbers without saying so in their conf; a second set would nest `<w>` elements. */
+    @Test fun aVerseWithNumbersOfItsOwnIsUntouched() {
+        val osis = "Kissa <hi><w lemma=\"lemma.TR:x strong:G2532\">ja</w></hi> koira"
+        val chk = verseCheck(listOf("Kissa", "ja", "koira"))
+        assertUntouched("own numbers", osis, StoredTags(chk, "0=H1"))
+        val withoutNumbers = parseFragment(osis.replace("strong:G2532", "lemma:y")) as MutableList<Content>
+        assertTrue(applyStrongs(withoutNumbers, StoredTags(chk, "0=H1")))
+    }
+
     private fun assertUntouched(name: String, osis: String, stored: StoredTags) {
         val content = parseFragment(osis) as MutableList<Content>
         val nodes = content.toList()
@@ -128,6 +143,65 @@ class StrongsOverlayTest {
         val verse = OSISUtil.factory().createVerse()
         verse.addContent(parseFragment(osis).first().parent!!.removeContent())
         return verse
+    }
+
+    /** Every callback a text extractor gets; `characters` is recorded for each call, because extractors depend on it. */
+    private fun events(provider: SAXEventProvider): List<String> = buildList {
+        provider.provideSAXEvents(object : DefaultHandler() {
+            override fun startElement(uri: String, localName: String, qName: String, attributes: Attributes) {
+                add("<$qName " + (0 until attributes.length).joinToString { attributes.getQName(it) + "=" + attributes.getValue(it) })
+            }
+            override fun endElement(uri: String, localName: String, qName: String) { add("</$qName") }
+            override fun characters(ch: CharArray, start: Int, length: Int) { add("'" + ch.concatToString(start, start + length)) }
+        })
+    }
+
+    /** Text extractors treat whitespace at the borders of a text run specially, so they must see the runs of the Bible. */
+    @Test fun saxEventsAreThoseOfTheUndividedText() {
+        val extra = listOf(
+            "a\nb\tc\u2009d  e ", " a", "a<seg>b c</seg>d <seg>e</seg>", "a b<!-- c -->d e", "a<![CDATA[b c]]>d",
+            "a <w lemma=\"lemma:x\">b c</w> d", "a <note>b c</note>, d <divineName>e f</divineName>",
+        )
+        for (osis in strongsFixtures.map { it.osis } + extra) {
+            val plain = verse(osis)
+            for (step in 1..2) {
+                val tagged = verse(osis)
+                tagEveryToken(tagged, step)
+                assertSameEvents(plain, tagged)
+            }
+        }
+    }
+
+    @Test fun saxEventsKeepAdjoiningTextNodesApart() {
+        fun seg() = OSISUtil.factory().createSeg().addContent(Text("a b")).addContent(Text("c d")).addContent(Text("")).addContent(Text("e"))
+        val tagged = OSISUtil.factory().createVerse().addContent(seg())
+        tagEveryToken(tagged, 1)
+        assertSameEvents(OSISUtil.factory().createVerse().addContent(seg()), tagged)
+    }
+
+    private fun tagEveryToken(verse: Element, step: Int) {
+        val tokens = StrongsTokenizer.tokens(verse.content).map { it.text }
+        val tags = tokens.indices.step(step).joinToString(";") { "$it=H1" }
+        assertTrue(applyStrongs(verse.content, StoredTags(verseCheck(tokens), tags)))
+    }
+
+    private fun assertSameEvents(plain: Element, tagged: Element) {
+        val expected = events(JDOMSAXEventProvider(Document(plain.clone())))
+        val document = Document(tagged)
+        val before = serialize(listOf(tagged))
+        assertEquals(expected, events(JDOMSAXEventProvider(document)))
+        assertEquals(before, serialize(listOf(document.rootElement)), "the document must not change")
+        assertEquals(expected, events(JDOMSAXEventProvider(document.clone())))
+    }
+
+    @Test fun bookDataGivesTheEventsOfTheUndividedText() {
+        fun data() = BookData(book(), book().getKey("Gen 1:1-3"))
+        val expected = events(data().getSAXEventProvider())
+        withProvider({ genesisOneThree }) {
+            val data = data()
+            assertEquals(expected, events(data.getSAXEventProvider()))
+            assertEquals(4, data.osisFragment.getChildren("verse")[2].getChildren("w").size)
+        }
     }
 
     @Test fun readingAVerseGivesItsNumbers() {

@@ -15,8 +15,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * An add-on that gives every word of a real Bible a number leaves the text of every verse as it was. Bookmark offsets
- * and the search index depend on this. Failures name verses only, because the modules are copyrighted.
+ * An add-on that gives every word of a real Bible a number leaves the text of every verse as it was, as [OSISUtil] and
+ * the search index read it. The text that bookmarks, sharing and speech use comes from the SAX handlers in
+ * `:sharedLogic`, whose `StrongsAddonTextTest` compares it. Failures name verses only, because the modules are copyrighted.
  */
 class StrongsTextIdentityTest {
     @Test fun finStlk2017() = assertTextIsTheSame("FinSTLK2017")
