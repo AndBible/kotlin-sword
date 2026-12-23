@@ -344,5 +344,74 @@
     "chk": 294729531,
     "tags": "0=H4417;1=H3654;2=H3899;3=H2529;4=H259;5=H8147",
     "expectedOsis": "<w lemma=\"strong:H04417\">Salt</w> &amp; <w lemma=\"strong:H03654\">pepper</w>, <w lemma=\"strong:H03899\">bread</w>&amp;<w lemma=\"strong:H02529\">butter</w>: <w lemma=\"strong:H0259\">one</w> &lt; <w lemma=\"strong:H08147\">two</w>."
+  },
+  {
+    "name": "underscore is not part of a word",
+    "osis": "Tiedosto kesä_loma avautui, _uusi_ kuva_2 ei.",
+    "tokens": [
+      "Tiedosto",
+      "kesä",
+      "loma",
+      "avautui",
+      "uusi",
+      "kuva",
+      "2",
+      "ei"
+    ],
+    "chk": 3439262575,
+    "tags": "0=H5612;1=H7019;2=H7676;3=H6605;4=H2319;6=H8147",
+    "expectedOsis": "<w lemma=\"strong:H05612\">Tiedosto</w> <w lemma=\"strong:H07019\">kesä</w>_<w lemma=\"strong:H07676\">loma</w> <w lemma=\"strong:H06605\">avautui</w>, _<w lemma=\"strong:H02319\">uusi</w>_ kuva_<w lemma=\"strong:H08147\">2</w> ei."
+  },
+  {
+    "name": "fractions and superscripts are part of a word",
+    "osis": "Piha on 40 m² ja aita 1½ metriä, ½ maalattu, x²-akseli.",
+    "tokens": [
+      "Piha",
+      "on",
+      "40",
+      "m²",
+      "ja",
+      "aita",
+      "1½",
+      "metriä",
+      "½",
+      "maalattu",
+      "x²-akseli"
+    ],
+    "chk": 2321279958,
+    "tags": "0=H2691;3=H520;5=H1447;6=H259;8=H2677;9=H4886;10=H7070",
+    "expectedOsis": "<w lemma=\"strong:H02691\">Piha</w> on 40 <w lemma=\"strong:H0520\">m²</w> ja <w lemma=\"strong:H01447\">aita</w> <w lemma=\"strong:H0259\">1½</w> metriä, <w lemma=\"strong:H02677\">½</w> <w lemma=\"strong:H04886\">maalattu</w>, <w lemma=\"strong:H07070\">x²-akseli</w>."
+  },
+  {
+    "name": "a doubled joiner parts words",
+    "osis": "Juna--bussi tai laiva-'vene' lähti -- vai jäi'-kö.",
+    "tokens": [
+      "Juna",
+      "bussi",
+      "tai",
+      "laiva",
+      "vene",
+      "lähti",
+      "vai",
+      "jäi",
+      "kö"
+    ],
+    "chk": 951338437,
+    "tags": "0=H7393;1=H5699;3=H591;4=H5600;5=H3318;7=H3427",
+    "expectedOsis": "<w lemma=\"strong:H07393\">Juna</w>--<w lemma=\"strong:H05699\">bussi</w> tai <w lemma=\"strong:H0591\">laiva</w>-'<w lemma=\"strong:H05600\">vene</w>' <w lemma=\"strong:H03318\">lähti</w> -- vai <w lemma=\"strong:H03427\">jäi</w>'-kö."
+  },
+  {
+    "name": "XML comment inside a word",
+    "osis": "The sun<!-- join? -->flower grew <!-- two words -->tall.",
+    "tokens": [
+      "The",
+      "sun",
+      "flower",
+      "grew",
+      "tall"
+    ],
+    "chk": 2699020083,
+    "tags": "1=H8121;2=H6731;3=H1431;4=H1364",
+    "expectedOsis": "The <w lemma=\"strong:H08121\">sun</w><!-- join? --><w lemma=\"strong:H06731\">flower</w> <w lemma=\"strong:H01431\">grew</w> <!-- two words --><w lemma=\"strong:H01364\">tall</w>."
   }
 ]
