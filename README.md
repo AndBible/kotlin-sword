@@ -1,132 +1,71 @@
-# JSword - Free Bible Study Software
+# kotlin-sword
 
-[![Build Status](https://github.com/crosswire/jsword/workflows/Java%20CI%20with%20Gradle/badge.svg)](https://github.com/crosswire/jsword/actions)
-[![JitPack](https://jitpack.io/v/crosswire/jsword.svg)](https://jitpack.io/#crosswire/jsword)
+A Kotlin Multiplatform library for reading [SWORD](https://crosswire.org/sword) modules: Bibles, commentaries,
+dictionaries, daily devotionals and general books. It runs on the JVM (Android and desktop) and on iOS.
 
-**JSword** is a Java library for Bible study software, providing a rich API for accessing, searching, and displaying biblical texts and related resources. It is the engine behind a variety of Bible study applications, offering a flexible and extensible platform for developers and users alike.
+It is the SWORD engine of [AndBible](https://github.com/AndBible/and-bible), which uses it as a Git submodule.
 
----
+## Relation to JSword
 
-## Overview
+kotlin-sword is derived from [JSword](https://github.com/crosswire/jsword), the Java library of the
+[CrossWire Bible Society](https://crosswire.org): the Java code was converted to Kotlin, moved to common code, and has
+since diverged from the original. This repository contains JSword's full commit history, and the packages are still named
+`org.crosswire.*`.
 
-JSword aims to make the Bible and related texts freely available in a wide range of languages and translations. It supports a variety of modern and ancient Bible versions, commentaries, dictionaries, daily devotionals, and other resources.
+**kotlin-sword is not an official CrossWire project.** Please report its problems here or to AndBible, not to CrossWire.
+If you need a Java library, use the original [crosswire/jsword](https://github.com/crosswire/jsword).
 
-JSword powers several open-source projects, including [BibleDesktop](https://github.com/crosswire/bibledesktop) and [And Bible](https://github.com/AndBible/and-bible). The library is designed for cross-platform use and can be integrated into both desktop and mobile applications.
+Many thanks to the JSword authors, whose work this library is built on.
 
----
+## What it covers
 
-## Features
+- **Modules**: discovering installed modules, their `.conf` metadata, and reading raw and compressed texts, commentaries,
+  dictionaries, daily devotionals and general books (`org.crosswire.jsword.book`).
+- **Markup**: OSIS, ThML, GBF and plain text sources, converted to an OSIS tree (`org.crosswire.jsword.book.filter`).
+- **References**: verses, ranges and passages, parsed and formatted with localized book names (`org.crosswire.jsword.passage`).
+- **Versifications**: the SWORD versification systems and mapping between them (`org.crosswire.jsword.versification`).
+- **Installing**: repository catalogs, downloading and unpacking modules (`org.crosswire.jsword.book.install`).
+- **Search**: a full-text index on SQLite FTS5 with language-specific analyzers (`org.crosswire.jsword.index`).
 
-- **Read and Search Bible Texts**: Access a wide variety of Bibles, commentaries, dictionaries, and books in many languages.
-- **Advanced Search**: Flexible searching by keywords, phrases, or passages, supporting Boolean logic and regular expressions.
-- **Internationalization (i18n)**: Supports multiple languages for both interface and content, including community-provided translations.
-- **Modular Design**: Easily extendable to support new resource types or front-end applications.
-- **Sword Module Support**: Reads and manages [SWORD Project](https://crosswire.org/sword) modules created by CrossWire and others.
-- **Strong’s Number Support**: Lookup and cross-reference original language words.
-- **Daily Devotionals**: Built-in support for reading devotionals by date.
-- **Open Source**: Freely available under the LGPL license.
+## Source layout
 
----
+| Directory | Content |
+|---|---|
+| `src/commonMain`, `src/jvmMain`, `src/iosMain` | the library |
+| `src/embeddedResources` | resource files that the build embeds in the code of every target |
+| `src/iosEmbeddedResources`, `src/openjdkThai` | Thai word-break data and code, for iOS only (see the license section) |
+| `oracle`, `parity` | the frozen Java baseline and the tests' approved differences from it |
+| `docs` | notes on the conversion from Java |
 
-## Getting Started
+## Building and testing
 
-### Requirements
-
-- **JDK 17**
-- **Gradle** (for building from source)
-
-### Building from Source
+Requirements: JDK 17. The library depends on [kdom](https://github.com/Sykero-Software/kdom), which is not published
+to a Maven repository, so a standalone build needs a checkout of it beside this one:
 
 ```bash
-git clone https://github.com/crosswire/jsword.git
-cd jsword
-./gradlew jvmTest                                   # JVM unit tests
-./gradlew parityTest                                # parity tests
+git clone https://github.com/AndBible/kotlin-sword.git
+git clone https://github.com/Sykero-Software/kdom.git
+cd kotlin-sword
+./gradlew jvmTest                                                # JVM unit tests
+./gradlew parityTest                                             # comparison with the Java baseline
 ./gradlew compileKotlinIosArm64 compileKotlinIosSimulatorArm64   # iOS compile check
+./gradlew iosSimulatorArm64Test                                  # iOS tests (macOS only)
 ```
 
-The build is a Kotlin Multiplatform Gradle build (JVM and iOS targets). The JVM artifact is published (`maven-publish`) as `jsword-jvm`, group `org.crosswire`, version `2.3-SNAPSHOT` per `build.gradle.kts`.
+The parity tests and many of the unit tests read real SWORD modules, which must be installed in `~/.sword`.
 
-### Using JSword in Your Project
+In an and-bible checkout the library is the Gradle module `:kotlin-sword`:
 
-You can include JSword as a dependency via [JitPack](https://jitpack.io/#crosswire/jsword):
-
-**Gradle:**
-```gradle
-implementation 'com.github.crosswire:jsword:master-SNAPSHOT'
-```
-Or replace `master-SNAPSHOT` with a tagged release version.
-
----
-
-## Documentation
-
-- [API Documentation (Javadoc)](https://javadoc.io/doc/org.crosswire.jsword/jsword)
-- [Project Homepage](http://crosswire.org/jsword)
-- [Module Repository](http://crosswire.org/sword/modules)
-- [Wiki & User Guides](https://github.com/crosswire/jsword/wiki)
-
----
-
-## Example Usage
-
-```java
-import org.crosswire.jsword.book.*;
-import org.crosswire.jsword.passage.*;
-import org.crosswire.jsword.versification.*;
-
-Book bible = Books.installed().getBook("KJV");
-Key key = bible.getKey("John 3:16");
-BookData data = new BookData(bible, key);
-String text = OSISUtil.getCanonicalText(data.getOsisFragment());
-System.out.println(text);
+```bash
+./gradlew :kotlin-sword:jvmTest :kotlin-sword:parityTest
 ```
 
----
-
-## Contributing
-
-We welcome contributions! See our [Contributing Guide](CONTRIBUTING.md) for more information.
-
-- **Bug Reports & Feature Requests**: Please use [GitHub Issues](https://github.com/crosswire/jsword/issues) or [CrossWire Tracker](https://tracker.crosswire.org/projects/JS).
-- **Pull Requests**: Fork the repo, create a branch, and submit a PR.
-
-## Internationalization (i18n) and Translations
-
-JSword supports multiple languages for both interface and content. Community-provided translations—especially of Bible book names (BibleNames)—are maintained through [Transifex](https://www.transifex.com/crosswire/jsword/).
-
-### Contribute a Translation
-
-We welcome contributions to our translations!  
-If you would like to help translate Bible book names or other strings:
-
-1. Visit our [Transifex project page](https://www.transifex.com/crosswire/jsword/).
-2. Sign up or log in to Transifex.
-3. Request to join a language team or submit new translations.
-
-Translations are integrated regularly to keep JSword multilingual.
-
-
----
-
-## Community & Support
-
-- [CrossWire Forums](https://community.crosswire.org)
-- [Mailing Lists](http://crosswire.org/mailman/listinfo)
-- [GitHub Discussions](https://github.com/crosswire/jsword/discussions)
-
----
+The library is not published to any Maven repository. To use it, include it in your build as a submodule, as and-bible does.
 
 ## License
 
-JSword is released under the [LGPL 2.1 or later License](LICENSE).
+GNU Lesser General Public License, version 2.1 or later. The text is in [LICENSE](LICENSE). The copyright notices in the
+source files belong to the CrossWire Bible Society and the other authors named there.
 
----
-
-## Acknowledgments
-
-JSword is part of the [CrossWire Bible Society](http://crosswire.org) family of open-source Bible software. Many thanks to all contributors and the wider community!
-
----
-
-For more information, visit the [JSword Project Page](http://crosswire.org/jsword).
+Parts ported or derived from other projects (Apache Lucene, Snowball, mmseg4j, OpenJDK) have their own licenses, listed in
+[NOTICE-third-party.md](NOTICE-third-party.md).
