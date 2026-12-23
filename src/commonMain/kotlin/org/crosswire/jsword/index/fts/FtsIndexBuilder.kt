@@ -45,7 +45,7 @@ internal class FtsIndexBuilder(
         try {
             val root = book.getGlobalKeyList()
             val size = root.getCardinality()
-            val includeStrongs = book.bookMetaData.hasFeature(FeatureType.STRONGS_NUMBERS) && policy.isStrongsIndexed
+            val includeStrongs = book.hasFeature(FeatureType.STRONGS_NUMBERS) && policy.isStrongsIndexed
             val state = State(size)
             store.beginBuild()
             walk(store, root, job, errors, includeStrongs, state, isCancelled)

@@ -26,6 +26,9 @@ import org.crosswire.jsword.book.BookException
 import org.crosswire.jsword.book.BookMetaData
 import org.crosswire.jsword.book.OSISUtil
 import org.crosswire.jsword.book.filter.SourceFilter
+import org.crosswire.jsword.book.strongs.StrongsOverlay
+import org.crosswire.jsword.book.strongs.StrongsOverlays
+import org.crosswire.jsword.book.strongs.applyStrongs
 import org.crosswire.jsword.book.sword.Backend
 import org.crosswire.jsword.book.sword.processing.RawTextToXmlProcessor
 import org.crosswire.jsword.passage.Key
@@ -46,6 +49,7 @@ import org.crosswire.common.util.Logger
 import org.crosswire.common.util.LoggerFactory
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
+import kotlinx.coroutines.CancellationException
 import kotlin.concurrent.Volatile
 
 /**
@@ -117,6 +121,9 @@ abstract class AbstractPassageBook
         // empty are not allowed and generated titles are allowed
         val showTitles = ref.hasRanges(RestrictionType.CHAPTER) || (!allowEmpty && allowGenTitles)
 
+        // One lookup for the whole read: a Bible without a Strong's add-on must not get slower.
+        var strongs = StrongsOverlays.overlayFor(this)
+
         val processor: RawTextToXmlProcessor = object : RawTextToXmlProcessor {
             // track previous text to exclude duplicates caused by merged verses
             private var previousVerseText: String? = ""
@@ -133,6 +140,7 @@ abstract class AbstractPassageBook
                 // If the verse is empty or repeated then we shouldn't add the verse
                 if ((allowEmpty || rawText!!.length > 0) && previousVerseText != rawText) {
                     val osisContent = filter.toOSIS(this@AbstractPassageBook, verse, rawText)
+                    strongs = strongs?.takeIf { insertStrongs(it, verse!!, osisContent) }
                     addOSIS(verse, partialDom, osisContent)
                 }
                 previousVerseText = rawText
@@ -145,6 +153,28 @@ abstract class AbstractPassageBook
 
         // getOsis returns a read-only List type for Kotlin implementers; every implementation returns a java.util.List
         return (getOsis(ref, processor) as MutableList<Content>).iterator()
+    }
+
+    /**
+     * Adds the numbers [overlay] has for [verse], if any, to [osisContent].
+     *
+     * @return false when the overlay failed. The verse is then shown without numbers, and the caller stops asking, so
+     * a damaged add-on neither prevents reading nor fills the log.
+     */
+    private fun insertStrongs(overlay: StrongsOverlay, verse: Key, osisContent: MutableList<Content>): Boolean {
+        val osisId = verse.getOsisID()
+        try {
+            val stored = overlay.tags(osisId)
+            if (stored != null && !applyStrongs(osisContent, stored)) {
+                log.debug("Strong's add-on {} does not fit {} {}", overlay.id, initials, osisId)
+            }
+            return true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log.error("Reading Strong's add-on {} for {} {} failed", overlay.id, initials, osisId, e)
+            return false
+        }
     }
 
     /**
