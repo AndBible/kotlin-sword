@@ -41,6 +41,15 @@ object StrongsOverlays {
     @Volatile
     var provider: StrongsOverlayProvider? = null
 
+    /** What an index of [book] records about its numbers, so that it can be told when they are others; null without an add-on. */
+    internal fun identityFor(book: Book): String? = overlayFor(book)?.let { "${it.id}:${it.version}" }
+
+    /** Tells that many of the verses in one read of a Bible do not fit its add-on. Tests replace it. */
+    internal var reportPoorFit: (book: Book, overlay: StrongsOverlay, failed: Int, checked: Int) -> Unit =
+        { book, overlay, failed, checked ->
+            log.warn("Strong's add-on {} {} does not fit {} of {} verses of {}; they have no numbers", overlay.id, overlay.version, failed, checked, book.initials)
+        }
+
     /** The overlay to use for [book], null when the module has its own Strong's numbers or the provider fails. */
     fun overlayFor(book: Book): StrongsOverlay? {
         val current = provider ?: return null
@@ -54,6 +63,22 @@ object StrongsOverlays {
             null
         }
     }
+}
+
+/** How the verses of one read fit the add-on. */
+internal class StrongsFit {
+    var checked = 0
+        private set
+    var failed = 0
+        private set
+
+    fun add(fits: Boolean) {
+        checked++
+        if (!fits) failed++
+    }
+
+    /** More than 5 % failed. A single verse, which is what an index build reads, says nothing. */
+    val isPoor: Boolean get() = checked > 1 && failed * 20 > checked
 }
 
 /**

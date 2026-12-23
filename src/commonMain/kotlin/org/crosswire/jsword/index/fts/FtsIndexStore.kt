@@ -67,14 +67,17 @@ internal class FtsIndexStore private constructor(private val db: SQLiteConnectio
         val values = mapOf(
             "schemaVersion" to meta.schemaVersion.toString(), "analyzerId" to meta.analyzerId, "codec" to meta.codec,
             "bookInitials" to meta.bookInitials, "bookVersion" to meta.bookVersion, "sourceFingerprint" to meta.sourceFingerprint,
+            STRONGS_OVERLAY to meta.strongsOverlay,
         )
         db.prepare("INSERT OR REPLACE INTO meta(key, value) VALUES(?, ?)").use { st ->
             for ((k, v) in values) {
-                if (v == null) continue
+                if (v == null) {
+                    db.prepare("DELETE FROM meta WHERE key = ?").use { delete -> delete.bindText(1, k); delete.step() }
+                    continue
+                }
                 st.reset(); st.bindText(1, k); st.bindText(2, v); st.step()
             }
         }
-        if (meta.bookVersion == null) db.prepare("DELETE FROM meta WHERE key='bookVersion'").use { it.step() }
     }
 
     fun commitBuild() {
@@ -175,6 +178,8 @@ internal class FtsIndexStore private constructor(private val db: SQLiteConnectio
     }
 
     companion object {
+        private const val STRONGS_OVERLAY = "strongs_overlay"
+
         /** A fresh index file at [path] (an existing file is replaced) with the schema created. */
         fun create(path: Path): FtsIndexStore {
             FileSystem.SYSTEM.delete(path)
@@ -210,6 +215,7 @@ internal class FtsIndexStore private constructor(private val db: SQLiteConnectio
                 bookInitials = m["bookInitials"] ?: return null,
                 bookVersion = m["bookVersion"],
                 sourceFingerprint = m["sourceFingerprint"] ?: return null,
+                strongsOverlay = m[STRONGS_OVERLAY],
             )
         }
     }

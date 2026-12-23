@@ -16,6 +16,7 @@ import org.crosswire.jsword.JSMsg
 import org.crosswire.jsword.book.Book
 import org.crosswire.jsword.book.BookData
 import org.crosswire.jsword.book.BookException
+import org.crosswire.jsword.book.strongs.StrongsOverlays
 import org.crosswire.jsword.index.Index
 import org.crosswire.jsword.index.IndexManager
 import org.crosswire.jsword.index.IndexPolicy
@@ -102,7 +103,7 @@ class FtsIndexManager internal constructor(
 
     /**
      * True when the book has no usable index file, or its metadata differs from what a build now would write: another
-     * schema version, analyzer id, token codec or book version. Safe to call for any book.
+     * schema version, analyzer id, token codec, book version or Strong's add-on. Safe to call for any book.
      */
     override fun needsReindexing(book: Book?): Boolean {
         if (book == null || !isIndexed(book)) return true
@@ -113,15 +114,16 @@ class FtsIndexManager internal constructor(
         return meta.schemaVersion != FTS_SCHEMA_VERSION ||
             meta.analyzerId != BookAnalyzers.analyzerId(book.language.code) ||
             meta.codec != SearchTokenCodec.ID ||
-            meta.bookVersion != version
+            meta.bookVersion != version ||
+            meta.strongsOverlay != StrongsOverlays.identityFor(book)
     }
 
     /**
      * Startup marks a book `DONE` from the mere existence of its index file, which is cheap enough for the thread that
      * registers the books (Main on Android). This is the full check, to run once off that thread: every book in
      * [installed] that is `DONE` but whose index is empty, corrupt, stale or of another engine goes back to `UNDONE`,
-     * so it is not offered for search and is built again. A book that is being built is left alone. Returns the
-     * number of books reset.
+     * so it is not offered for search and is built again. A book that is being built is left alone: its build finds out
+     * itself when the Strong's add-on changes. Returns the number of books reset.
      */
     fun revalidateIndexStatuses(installed: Collection<Book>): Int {
         var reset = 0
@@ -146,6 +148,7 @@ class FtsIndexManager internal constructor(
      * The book leaves the "building" set, and its final status is set, inside the build lock, so a [deleteIndex] that
      * waited for the build can be followed at once by a new request. A request still queued behind another book's
      * build (serial policy) when its book is deleted is dropped silently: [deleteIndex] takes over its registration.
+     * A build during which the book's Strong's add-on changed ends `UNDONE`.
      */
     override fun scheduleIndexCreation(book: Book?) {
         requireNotNull(book) { "null book" }
@@ -172,6 +175,7 @@ class FtsIndexManager internal constructor(
             val run = {
               synchronized(bookLock(key)) {
                 var finalStatus = IndexStatus.UNDONE
+                var strongsOverlay: String? = null
                 // Dropped by a deleteIndex while this request waited for the serial lock: touch nothing.
                 val owner = synchronized(lock) { building[key] === token }
                 try {
@@ -183,8 +187,9 @@ class FtsIndexManager internal constructor(
                     val built = FtsIndexBuilder(book, currentPolicy, fragmentOf)
                         .build(creating, newJob) { cancelled.value || newJob.isFinished }
                     val errors = built.errors
+                    strongsOverlay = built.strongsOverlay
                     newJob.isCancelable = false
-                    if (cancelled.value || newJob.isFinished) throw IndexBuildCancelled()
+                    if (cancelled.value || newJob.isFinished || StrongsOverlays.identityFor(book) != strongsOverlay) throw IndexBuildCancelled()
                     if (!IndexReadErrors.isTolerable(errors.size, built.processed)) {
                         // Too much is unreadable for the index to be worth publishing. Keep any previous index intact.
                         throw BookException(IndexReadErrors.message(errors, IndexReadErrors.MAX_REFUSAL_REFERENCES))
@@ -203,7 +208,7 @@ class FtsIndexManager internal constructor(
                     // The index is complete as far as the module can be read: tell the user once what is not searchable.
                     if (errors.isNotEmpty()) Reporter.informUser(this, IndexReadErrors.message(errors, IndexReadErrors.MAX_WARNED_REFERENCES))
                 } catch (e: IndexBuildCancelled) {
-                    // cancelled by the user: UNDONE, nothing to report
+                    // cancelled by the user, or the add-on changed: UNDONE, nothing to report
                 } catch (e: Exception) {
                     Reporter.informUser(this, e)
                 } finally {
@@ -212,6 +217,8 @@ class FtsIndexManager internal constructor(
                     newJob.done()
                     if (owner) synchronized(lock) { building.remove(key) }
                     registered = false
+                    // Until here [revalidateIndexStatuses] skipped the book, so an add-on that changed after the check above went unnoticed.
+                    if (finalStatus == IndexStatus.DONE && StrongsOverlays.identityFor(book) != strongsOverlay) revalidateIndexStatuses(listOf(book))
                 }
               }
             }

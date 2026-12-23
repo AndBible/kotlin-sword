@@ -9,6 +9,7 @@ import org.crosswire.jsword.book.BookException
 import org.crosswire.jsword.book.sword.SwordBookMetaData
 import org.crosswire.jsword.book.FeatureType
 import org.crosswire.jsword.book.OSISUtil
+import org.crosswire.jsword.book.strongs.StrongsOverlays
 import org.crosswire.jsword.index.IndexPolicy
 import org.crosswire.jsword.index.analysis.BookAnalyzers
 import org.crosswire.jsword.index.analysis.StrongsTokens
@@ -16,7 +17,10 @@ import org.crosswire.jsword.passage.Key
 import org.crosswire.jsword.passage.TreeKey
 import org.crosswire.jsword.passage.Verse
 
-/** Thrown inside a build when its job was cancelled; the manager maps it to status UNDONE. */
+/**
+ * Thrown inside a build when its job was cancelled or the book's Strong's add-on changed under it; the manager maps it
+ * to status UNDONE.
+ */
 internal class IndexBuildCancelled : Exception("index build cancelled")
 
 /**
@@ -37,10 +41,12 @@ internal class FtsIndexBuilder(
     /**
      * Writes the index to [target] (created fresh) and returns the keys that could not be read, with the number of keys
      * processed (readable or not, nameless tree containers excluded). The store is closed on every path. [isCancelled] is polled after every key; true aborts with [IndexBuildCancelled], leaving [target]
-     * for the caller to delete.
+     * for the caller to delete. So does a change of the book's Strong's add-on: the entries before it have other numbers
+     * than those after it.
      */
     fun build(target: Path, job: Progress, isCancelled: () -> Boolean): BuildResult {
         val errors = ArrayList<Key>()
+        val strongsOverlay = StrongsOverlays.identityFor(book)
         val store = FtsIndexStore.create(target)
         try {
             val root = book.getGlobalKeyList()
@@ -48,17 +54,17 @@ internal class FtsIndexBuilder(
             val includeStrongs = book.hasFeature(FeatureType.STRONGS_NUMBERS) && policy.isStrongsIndexed
             val state = State(size)
             store.beginBuild()
-            walk(store, root, job, errors, includeStrongs, state, isCancelled)
-            store.writeMetadata(metadata(size))
+            walk(store, root, job, errors, includeStrongs, state) { isCancelled() || StrongsOverlays.identityFor(book) != strongsOverlay }
+            store.writeMetadata(metadata(size, strongsOverlay))
             store.commitBuild()
-            return BuildResult(errors, state.done + errors.size)
+            return BuildResult(errors, state.done + errors.size, strongsOverlay)
         } finally {
             store.close()
         }
     }
 
-    /** What a build found: the keys that could not be read, and how many keys it processed in all. */
-    class BuildResult(val errors: List<Key>, val processed: Int)
+    /** What a build found: the keys that could not be read, how many keys it processed in all, and [FtsIndexMetadata.strongsOverlay]. */
+    class BuildResult(val errors: List<Key>, val processed: Int, val strongsOverlay: String?)
 
     private class State(val size: Int) {
         var done = 0
@@ -97,7 +103,7 @@ internal class FtsIndexBuilder(
      * to compute, and it changes when a module update adds or removes entries or bumps its version. Staleness checks
      * ([FtsIndexManager.needsReindexing]) compare the book version, not the fingerprint, which is for diagnostics.
      */
-    private fun metadata(keyCount: Int): FtsIndexMetadata {
+    private fun metadata(keyCount: Int, strongsOverlay: String?): FtsIndexMetadata {
         val version = book.bookMetaData.getProperty(SwordBookMetaData.KEY_VERSION)
         return FtsIndexMetadata(
             schemaVersion = FTS_SCHEMA_VERSION,
@@ -106,6 +112,7 @@ internal class FtsIndexBuilder(
             bookInitials = book.initials,
             bookVersion = version,
             sourceFingerprint = "keys=$keyCount;version=${version ?: ""}",
+            strongsOverlay = strongsOverlay,
         )
     }
 
