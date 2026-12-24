@@ -2,6 +2,7 @@ package org.crosswire.jsword.index.fts
 
 import okio.FileSystem
 import okio.Path
+import org.crosswire.common.progress.JobManager
 import org.crosswire.jsword.book.Book
 import org.crosswire.jsword.book.BookData
 import org.crosswire.jsword.book.Books
@@ -101,24 +102,93 @@ class StrongsIndexIdentityTest {
         assertEquals(0, manager.revalidateIndexStatuses(listOf(other)))
     }
 
-    /** Verses already read have the old numbers, also when the same add-on is back before the build ends. */
-    @Test fun aBuildDuringWhichTheOverlayChangedDoesNotEndDone() {
-        for (backAgain in listOf(false, true)) {
+    /** The old index is kept, so it is right again once the add-on it lacks is gone. */
+    @Test fun anIndexThatFitsAgainIsDoneAgain() {
+        manager.scheduleIndexCreation(target)
+        use("Addon", "1.0")
+        assertEquals(1, manager.revalidateIndexStatuses(listOf(target)))
+        assertEquals(0, manager.revalidateIndexStatuses(listOf(target)))
+        assertEquals(IndexStatus.UNDONE, target.indexStatus)
+        StrongsOverlays.provider = null
+        assertEquals(1, manager.revalidateIndexStatuses(listOf(target)))
+        assertEquals(IndexStatus.DONE, target.indexStatus)
+    }
+
+    @Test fun aRequestedOrDeletedIndexIsNotMarkedDone() {
+        manager.scheduleIndexCreation(target)
+        // Requested, but the manager has not heard of it yet.
+        target.indexStatus = IndexStatus.SCHEDULED
+        assertEquals(0, manager.revalidateIndexStatuses(listOf(target)))
+        assertEquals(IndexStatus.SCHEDULED, target.indexStatus)
+        // The status is UNDONE from a listener's or a user's side while the manager builds.
+        manager.scheduleHook = { it.indexStatus = IndexStatus.UNDONE; assertEquals(0, manager.revalidateIndexStatuses(listOf(it)), "being built") }
+        manager.scheduleIndexCreation(target)
+        manager.deleteIndex(target)
+        assertEquals(0, manager.revalidateIndexStatuses(listOf(target)))
+        assertEquals(IndexStatus.UNDONE, target.indexStatus)
+    }
+
+    /** All statuses [block] gives to [target]. */
+    private fun statusesDuring(block: () -> Unit): List<IndexStatus?> {
+        val seen = ArrayList<IndexStatus?>()
+        val listener = object : IndexStatusListener {
+            override fun statusChanged(ev: IndexStatusEvent?) { seen += ev?.indexStatus }
+        }
+        val book = target
+        book.addIndexStatusListener(listener)
+        try { block() } finally { book.removeIndexStatusListener(listener) }
+        return seen
+    }
+
+    /** Verses already read have the old numbers. */
+    @Test fun aBuildDuringWhichTheOverlayChangesStartsAgain() {
+        val keys = target.getGlobalKeyList().getCardinality()
+        for (changeAt in listOf(2, keys)) { // the last one is seen only after the build
             use("Addon", "1.0")
             var reads = 0
             onRead = {
-                when (++reads) {
-                    2 -> { use("Addon", "1.1"); assertEquals(0, manager.revalidateIndexStatuses(listOf(target)), "skipped while building") }
-                    3 -> if (backAgain) use("Addon", "1.0")
-                }
+                if (++reads == changeAt) { use("Addon", "1.1"); assertEquals(0, manager.revalidateIndexStatuses(listOf(target)), "skipped while building") }
             }
-            manager.scheduleIndexCreation(target)
-            assertEquals(IndexStatus.UNDONE, target.indexStatus)
-            assertFalse(manager.hasUsableIndex(target))
+            val seen = statusesDuring { manager.scheduleIndexCreation(target) }
+            assertEquals(listOf<IndexStatus?>(IndexStatus.SCHEDULED, IndexStatus.CREATING, IndexStatus.DONE), seen, "change at $changeAt")
+            assertEquals(changeAt + keys, reads, "every verse is read again")
+            assertEquals("Addon:1.1", storedIdentity(target))
+            assertTrue(manager.hasUsableIndex(target))
+            manager.deleteIndex(target)
         }
+    }
+
+    /** Only once, so that it ends. The change back to the first add-on counts as well. */
+    @Test fun aBuildWhoseOverlayChangesTwiceEndsUndone() {
+        use("Addon", "1.0")
+        var reads = 0
+        onRead = {
+            when (++reads) {
+                2 -> use("Addon", "1.1")
+                4 -> use("Addon", "1.0")
+            }
+        }
+        manager.scheduleIndexCreation(target)
+        assertEquals(4, reads)
+        assertEquals(IndexStatus.UNDONE, target.indexStatus)
+        assertFalse(manager.hasUsableIndex(target))
         onRead = {}
         manager.scheduleIndexCreation(target)
         assertEquals(IndexStatus.DONE, target.indexStatus)
+    }
+
+    @Test fun aCancelledBuildDoesNotStartAgain() {
+        use("Addon", "1.0")
+        var reads = 0
+        onRead = {
+            if (++reads == 2) {
+                use("Addon", "1.1")
+                assertNotNull(JobManager.findJob("CREATE_INDEX-K4RawText")).cancel()
+            }
+        }
+        manager.scheduleIndexCreation(target)
+        assertEquals(2, reads)
+        assertEquals(IndexStatus.UNDONE, target.indexStatus)
     }
 
     /** The change comes after the last check of the build, while revalidation still skips the book. */
