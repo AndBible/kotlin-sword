@@ -411,6 +411,9 @@ open class RawLDBackend<T : RawLDBackendState>
      * [search], but in a Hebrew morphology dictionary only the entry about exactly the code [key]: one whose code differs in
      * case explains another code, so it counts as not found. The key of the index itself, in capitals, still finds an
      * entry: older bookmarks and windows have such keys, and [get] names the code that the entry is about.
+     *
+     * A bookmark made earlier on an OSHM entry has that upper-case key: it opens the entry but no longer highlights it,
+     * as the entry's key is now its code. For a pair that differs only in case it may open either entry.
      */
     @Throws(IOException::class)
     private fun findEntry(state: RawLDBackendState, key: String): Int {
