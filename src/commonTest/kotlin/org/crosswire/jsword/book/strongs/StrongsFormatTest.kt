@@ -1,5 +1,8 @@
 package org.crosswire.jsword.book.strongs
 
+import fi.sykero.kdom.Content
+import fi.sykero.kdom.output.Format
+import fi.sykero.kdom.output.XMLOutputter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -9,6 +12,8 @@ import kotlin.test.assertTrue
 
 class StrongsFormatTest {
     private fun tokensOf(osis: String) = StrongsTokenizer.tokens(parseFragment(osis)).map { it.text }
+
+    private val hebrewCheck = 4258354531L
 
     private fun plain(number: String) = TaggedNumber(number, null, false, emptyList())
 
@@ -111,6 +116,51 @@ class StrongsFormatTest {
         // separators
         ";", "1=H1;", ";1=H1", "1=H1;;2=H2", "1=H1=H2", " 1=H1", "1=H1 ", "1=H1\n", "1=H1; 2=H2",
     ).forEach { assertNull(StrongsTags.parse(it), it) }
+
+    /** A regex that repeats a group needs stack for every repetition, and a stack overflow is not an exception. */
+    @Test
+    fun manyAlternativesNeedNoStack() {
+        val alternatives = List(3000) { "H${it % 9 + 1}" }
+        val numbers = StrongsTags.parse("0=H1?" + alternatives.joinToString("|"))?.single()?.numbers
+        assertEquals(alternatives, numbers?.single()?.alternatives)
+        assertNull(StrongsTags.parse("0=H1?" + alternatives.joinToString("|") + "|X"))
+    }
+
+    @Test
+    fun tagsOverTheLengthLimitAreNull() {
+        fun ofLength(length: Int) = "0=H1?" + "H1|".repeat(length / 3 - 3) + "H".padEnd(length - 5 - 3 * (length / 3 - 3), '1')
+        assertEquals(StrongsTags.MAX_LENGTH, ofLength(StrongsTags.MAX_LENGTH).length)
+        assertNotNull(StrongsTags.parse(ofLength(StrongsTags.MAX_LENGTH)))
+        assertNull(StrongsTags.parse(ofLength(StrongsTags.MAX_LENGTH + 1)))
+    }
+
+    @Test
+    fun aLongJoinedWordNeedsNoStack() {
+        val word = List(20_000) { "a" }.joinToString("-")
+        assertEquals(listOf("x", word, "y"), tokensOf("x $word- --y"))
+    }
+
+    /**
+     * Pointed and accented Hebrew: the marks belong to their word, and a maqaf (U+05BE) parts words. The words are
+     * escaped, because an editor can reorder the marks, and the check was computed with another SHA-256.
+     */
+    @Test
+    fun hebrewWithPointsAndMaqaf() {
+        val words = listOf(
+            "\u05DB\u05BC\u05B6\u05AB\u05DC\u05B6\u05D1", "\u05D2\u05BC\u05B8\u05D3\u05D5\u05B9\u05DC", "\u05E8\u05B8\u05E5",
+            "\u05D0\u05B6\u05DC", "\u05D4\u05B7\u05D1\u05BC\u05B7\u0594\u05D9\u05B4\u05EA",
+        )
+        val osis = "${words[0]} ${words[1]} ${words[2]} ${words[3]}\u05BE${words[4]}\u05C3"
+        val content = parseFragment(osis) as MutableList<Content>
+        assertEquals(words, StrongsTokenizer.tokens(content).map { it.text })
+        assertEquals(hebrewCheck, verseCheck(words))
+        assertTrue(applyStrongs(content, StoredTags(hebrewCheck, "0=H3611;3=H413;4=H1004")))
+        fun w(number: String, word: String) = "<w lemma=\"strong:H0$number\">$word</w>"
+        assertEquals(
+            "${w("3611", words[0])} ${words[1]} ${words[2]} ${w("413", words[3])}\u05BE${w("1004", words[4])}\u05C3",
+            XMLOutputter(Format.getRawFormat()).outputString(content),
+        )
+    }
 
     @Test
     fun emptyTagsAreEmpty() = assertEquals(emptyList(), StrongsTags.parse(""))

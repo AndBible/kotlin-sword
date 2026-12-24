@@ -18,7 +18,7 @@ interface StrongsOverlay {
     val id: String
     val version: String
 
-    /** What the add-on stores for [osisId], such as `Gen.1.3` in the target's own versification; null when nothing. */
+    /** What the add-on stores for [osisId], such as `Gen.1.3` in the target's own versification; null when nothing usable. */
     fun tags(osisId: String): StoredTags?
 }
 
