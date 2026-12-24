@@ -55,7 +55,13 @@ internal class FtsIndexBuilder(
             val state = State(size)
             store.beginBuild()
             var damaged: String? = null
-            fun noticeDamage() { StrongsOverlays.overlayFor(book)?.takeIf { it.readFailed }?.let { damaged = StrongsOverlays.damagedIdentity(it) } }
+            var overlay = StrongsOverlays.overlayFor(book)
+            fun noticeDamage() {
+                // The overlay of the last read can have been replaced since, by one that knows nothing of its damage.
+                val previous = overlay
+                overlay = StrongsOverlays.overlayFor(book)
+                if (damaged == null) damaged = (previous?.takeIf { it.readFailed } ?: overlay?.takeIf { it.readFailed })?.let(StrongsOverlays::damagedIdentity)
+            }
             walk(store, root, job, errors, includeStrongs, state) {
                 if (isCancelled()) throw IndexBuildCancelled()
                 if (StrongsOverlays.identityFor(book) != strongsOverlay) throw StrongsAddonChanged()

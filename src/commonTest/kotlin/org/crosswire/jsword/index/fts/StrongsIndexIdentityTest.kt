@@ -236,4 +236,28 @@ class StrongsIndexIdentityTest {
         }
         assertEquals(IndexStatus.UNDONE, book.indexStatus)
     }
+
+    /**
+     * The add-on's name and version stay the same, but the index lacks what the first file could not give. The new file
+     * comes in the middle of the build, or while the last verse is read, where only the replaced add-on knows of the damage.
+     */
+    @Test fun aDamagedAddonInstalledAgainDuringTheBuildEndsUndone() {
+        val keys = target.getGlobalKeyList().map { it.getOsisID() }
+        for ((damagedAt, changeAt) in listOf(1 to 3, 2 to 2, keys.size to keys.size)) {
+            use("Addon", "1.0", file = "first", damagedAt = keys[damagedAt - 1])
+            var reads = 0
+            onRead = {
+                if (++reads == changeAt) {
+                    use("Addon", "1.0", file = "second")
+                    assertEquals(0, manager.revalidateIndexStatuses(listOf(target)), "skipped while building")
+                }
+            }
+            manager.scheduleIndexCreation(target)
+            assertEquals(IndexStatus.UNDONE, target.indexStatus, "damaged at $damagedAt, installed at $changeAt")
+            onRead = {}
+            manager.scheduleIndexCreation(target)
+            assertEquals(IndexStatus.DONE, target.indexStatus)
+            assertEquals("Addon:1.0", storedIdentity(target))
+        }
+    }
 }

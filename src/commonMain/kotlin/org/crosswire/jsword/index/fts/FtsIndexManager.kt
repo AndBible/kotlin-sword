@@ -233,8 +233,9 @@ class FtsIndexManager internal constructor(
                     newJob.done()
                     if (owner) synchronized(lock) { building.remove(key) }
                     registered = false
-                    // Until here [revalidateIndexStatuses] skipped the book, so an add-on that changed after the check above went unnoticed.
-                    if (finalStatus == IndexStatus.DONE && StrongsOverlays.identityFor(book) != strongsOverlay) revalidateIndexStatuses(listOf(book))
+                    // Until here [revalidateIndexStatuses] skipped the book, so an add-on that changed after the check above went
+                    // unnoticed, as did a damaged one of which the same version was installed again: only the index tells that.
+                    if (finalStatus == IndexStatus.DONE && (strongsOverlay != null || StrongsOverlays.identityFor(book) != null)) revalidateIndexStatuses(listOf(book))
                 }
               }
             }
