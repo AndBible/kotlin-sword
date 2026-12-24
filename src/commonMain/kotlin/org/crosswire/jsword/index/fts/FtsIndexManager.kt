@@ -238,7 +238,6 @@ class FtsIndexManager internal constructor(
 
     /** Logs a failed build and tells the user, naming the document: a bare error message does not say what failed. */
     private fun reportBuildFailure(book: Book, e: Exception) {
-        log.warn("Creating the search index of {} failed", book.initials, e)
         // TRANSLATOR: Error condition: The search index could not be created. {0} is the document, {1} the reason.
         val message = JSMsg.gettext("Creating the search index of {0} failed: {1}", book.name, e.message ?: e.toString())
         Reporter.informUser(this, BookException(message, e))
