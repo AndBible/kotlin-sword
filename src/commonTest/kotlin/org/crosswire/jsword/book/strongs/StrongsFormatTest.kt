@@ -46,6 +46,17 @@ class StrongsFormatTest {
     }
 
     @Test
+    fun aCommentEndsATokenLikeAnElementBoundary() {
+        assertEquals(listOf("sun", "flower"), tokensOf("sun<!-- -->flower"))
+        assertEquals(listOf("sunflower"), tokensOf("sunflower"))
+    }
+
+    @Test
+    fun aReferenceIsReadLikeAnyOtherElement() {
+        assertEquals(listOf("yksi", "Joh", "3", "kaksi"), tokensOf("yksi <reference osisRef=\"John.3\">Joh 3</reference> kaksi"))
+    }
+
+    @Test
     fun everythingBelowASkippedElementIsSkipped() {
         for (open in listOf("note", "rdg", "figure", "title", "title canonical=\"false\"")) {
             val close = open.substringBefore(' ')
