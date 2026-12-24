@@ -41,4 +41,12 @@ class StrongsTokensTest {
                 "<w lemma=\"strong:H7225\">x</w></verse></div>").rootElement
         assertEquals(listOf("G2532", "G3588", "G3588a", "H7225"), StrongsTokens.fromOsis(osis))
     }
+
+    /** The extra lemma parts of a Strong's add-on are not numbers of the word, so the index leaves them out. */
+    @Test fun fromOsisReadsOnlyThePrimaryNumbersOfAnAddon() {
+        val osis = KdomBuilder().build(
+            "<verse><w lemma=\"strong:G2258 strong.base:G1510 strong.unsure:G2258 strong.alt:G2036 strong:H01961\">oli</w></verse>",
+        ).rootElement
+        assertEquals(listOf("G2258", "H1961"), StrongsTokens.fromOsis(osis))
+    }
 }

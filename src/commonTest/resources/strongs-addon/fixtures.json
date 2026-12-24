@@ -1,0 +1,449 @@
+[
+  {
+    "name": "repeated words",
+    "osis": "Kissa nukkui, ja kissa heräsi, ja kissa söi kalan.",
+    "tokens": [
+      "Kissa",
+      "nukkui",
+      "ja",
+      "kissa",
+      "heräsi",
+      "ja",
+      "kissa",
+      "söi",
+      "kalan"
+    ],
+    "chk": 1946517557,
+    "tags": "0=H8;1=H7462;3=H8;4=H6974;6=H8;7=H398;8=H1709",
+    "expectedOsis": "<w lemma=\"strong:H08\">Kissa</w> <w lemma=\"strong:H07462\">nukkui</w>, ja <w lemma=\"strong:H08\">kissa</w> <w lemma=\"strong:H06974\">heräsi</w>, ja <w lemma=\"strong:H08\">kissa</w> <w lemma=\"strong:H0398\">söi</w> <w lemma=\"strong:H01709\">kalan</w>."
+  },
+  {
+    "name": "divineName inside a word sequence",
+    "osis": "Kylän vanhin, <divineName>Herra</divineName> Virtanen, avasi portin.",
+    "tokens": [
+      "Kylän",
+      "vanhin",
+      "Herra",
+      "Virtanen",
+      "avasi",
+      "portin"
+    ],
+    "chk": 3298472487,
+    "tags": "0=H5892;1=H2205;2=H3068;4=H6605;5=H8179",
+    "expectedOsis": "<w lemma=\"strong:H05892\">Kylän</w> <w lemma=\"strong:H02205\">vanhin</w>, <divineName><w lemma=\"strong:H03068\">Herra</w></divineName> Virtanen, <w lemma=\"strong:H06605\">avasi</w> <w lemma=\"strong:H08179\">portin</w>."
+  },
+  {
+    "name": "two words separated only by an element boundary",
+    "osis": "<l level=\"1\">Tuuli nousi</l><l level=\"2\">vene lähti</l>",
+    "tokens": [
+      "Tuuli",
+      "nousi",
+      "vene",
+      "lähti"
+    ],
+    "chk": 1636815658,
+    "tags": "0=H7307;1=H6965;2=H591;3=H3318",
+    "expectedOsis": "<l level=\"1\"><w lemma=\"strong:H07307\">Tuuli</w> <w lemma=\"strong:H06965\">nousi</w></l><l level=\"2\"><w lemma=\"strong:H0591\">vene</w> <w lemma=\"strong:H03318\">lähti</w></l>"
+  },
+  {
+    "name": "word cut by an element boundary",
+    "osis": "Kokki keitti kala<hi type=\"bold\">keiton</hi> illalla.",
+    "tokens": [
+      "Kokki",
+      "keitti",
+      "kala",
+      "keiton",
+      "illalla"
+    ],
+    "chk": 691982784,
+    "tags": "0=H2876;1=H1310;2,3=H5138;4=H6153",
+    "expectedOsis": "<w lemma=\"strong:H02876\">Kokki</w> <w lemma=\"strong:H01310\">keitti</w> <w lemma=\"strong:H05138\">kala</w><hi type=\"bold\"><w lemma=\"strong:H05138\">keiton</w></hi> <w lemma=\"strong:H06153\">illalla</w>."
+  },
+  {
+    "name": "footnote in mid-sentence",
+    "osis": "The baker<note type=\"translation\">Or: the miller, as in <hi type=\"italic\">older</hi> stories</note> closed the shop.",
+    "tokens": [
+      "The",
+      "baker",
+      "closed",
+      "the",
+      "shop"
+    ],
+    "chk": 667070045,
+    "tags": "1=H644;2=H5462;4=H1004",
+    "expectedOsis": "The <w lemma=\"strong:H0644\">baker</w><note type=\"translation\">Or: the miller, as in <hi type=\"italic\">older</hi> stories</note> <w lemma=\"strong:H05462\">closed</w> the <w lemma=\"strong:H01004\">shop</w>."
+  },
+  {
+    "name": "canonical title is read, a note inside it is not",
+    "osis": "<title canonical=\"true\">Laulu junasta<note>Vanha nuotti</note> kuorolle</title>Juna saapui asemalle.",
+    "tokens": [
+      "Laulu",
+      "junasta",
+      "kuorolle",
+      "Juna",
+      "saapui",
+      "asemalle"
+    ],
+    "chk": 1225628557,
+    "tags": "0=H7892;2=H5329;4=H935;5=H4725",
+    "expectedOsis": "<title canonical=\"true\"><w lemma=\"strong:H07892\">Laulu</w> junasta<note>Vanha nuotti</note> <w lemma=\"strong:H05329\">kuorolle</w></title>Juna <w lemma=\"strong:H0935\">saapui</w> <w lemma=\"strong:H04725\">asemalle</w>."
+  },
+  {
+    "name": "non-canonical titles are skipped with everything below them",
+    "osis": "<title>Morning at the harbour</title><title type=\"section\" canonical=\"false\">Boats, see <reference osisRef=\"Story.1.1\">Story 1</reference> <title canonical=\"true\">nested heading</title></title>Seven boats left early.",
+    "tokens": [
+      "Seven",
+      "boats",
+      "left",
+      "early"
+    ],
+    "chk": 879779934,
+    "tags": "0=H7651;1=H591;2=H3318;3=H1242",
+    "expectedOsis": "<title>Morning at the harbour</title><title type=\"section\" canonical=\"false\">Boats, see <reference osisRef=\"Story.1.1\">Story 1</reference> <title canonical=\"true\">nested heading</title></title><w lemma=\"strong:H07651\">Seven</w> <w lemma=\"strong:H0591\">boats</w> <w lemma=\"strong:H03318\">left</w> <w lemma=\"strong:H01242\">early</w>."
+  },
+  {
+    "name": "rdg and figure are skipped",
+    "osis": "The clock<rdg>watch</rdg> stopped<figure src=\"clock.png\"><caption>A broken clock</caption></figure> twice.",
+    "tokens": [
+      "The",
+      "clock",
+      "stopped",
+      "twice"
+    ],
+    "chk": 3019719179,
+    "tags": "1=H8121;2=H5975;3=H6471",
+    "expectedOsis": "The <w lemma=\"strong:H08121\">clock</w><rdg>watch</rdg> <w lemma=\"strong:H05975\">stopped</w><figure src=\"clock.png\"><caption>A broken clock</caption></figure> <w lemma=\"strong:H06471\">twice</w>."
+  },
+  {
+    "name": "hyphenated words",
+    "osis": "Linja-auto ajoi Ylä-Mutkan-tien päähän - aamu- ja iltavuoro 10-12 – aina.",
+    "tokens": [
+      "Linja-auto",
+      "ajoi",
+      "Ylä-Mutkan-tien",
+      "päähän",
+      "aamu",
+      "ja",
+      "iltavuoro",
+      "10-12",
+      "aina"
+    ],
+    "chk": 2345183783,
+    "tags": "0=H5699;1=H5090;2=H1870;3=H7097;4=H1242;6=H6153;7=H6240;8=H8548",
+    "expectedOsis": "<w lemma=\"strong:H05699\">Linja-auto</w> <w lemma=\"strong:H05090\">ajoi</w> <w lemma=\"strong:H01870\">Ylä-Mutkan-tien</w> <w lemma=\"strong:H07097\">päähän</w> - <w lemma=\"strong:H01242\">aamu</w>- ja <w lemma=\"strong:H06153\">iltavuoro</w> <w lemma=\"strong:H06240\">10-12</w> – <w lemma=\"strong:H08548\">aina</w>."
+  },
+  {
+    "name": "typographic hyphens",
+    "osis": "Ala\u2010Mutkan silta ja Ylä\u2011Mutkan mylly suljettiin.",
+    "tokens": [
+      "Ala\u2010Mutkan",
+      "silta",
+      "ja",
+      "Ylä\u2011Mutkan",
+      "mylly",
+      "suljettiin"
+    ],
+    "chk": 227768830,
+    "tags": "0=H8481;1=H4569;3=H5945;4=H7347;5=H5462",
+    "expectedOsis": "<w lemma=\"strong:H08481\">Ala\u2010Mutkan</w> <w lemma=\"strong:H04569\">silta</w> ja <w lemma=\"strong:H05945\">Ylä\u2011Mutkan</w> <w lemma=\"strong:H07347\">mylly</w> <w lemma=\"strong:H05462\">suljettiin</w>."
+  },
+  {
+    "name": "apostrophes",
+    "osis": "The potter's wheel didn’t turn, 'said' the sailors' cook.",
+    "tokens": [
+      "The",
+      "potter's",
+      "wheel",
+      "didn’t",
+      "turn",
+      "said",
+      "the",
+      "sailors",
+      "cook"
+    ],
+    "chk": 4226166519,
+    "tags": "1=H3335;2=H70;3=H3808;4=H5437;5=H559;7=H4419;8=H2876",
+    "expectedOsis": "The <w lemma=\"strong:H03335\">potter's</w> <w lemma=\"strong:H070\">wheel</w> <w lemma=\"strong:H03808\">didn’t</w> <w lemma=\"strong:H05437\">turn</w>, '<w lemma=\"strong:H0559\">said</w>' the <w lemma=\"strong:H04419\">sailors</w>' <w lemma=\"strong:H02876\">cook</w>."
+  },
+  {
+    "name": "combining accents are neither split nor normalized",
+    "osis": "A\u0308iti joi kahvia, äiti joi teetä, a\u0308iti lepäsi.",
+    "tokens": [
+      "A\u0308iti",
+      "joi",
+      "kahvia",
+      "äiti",
+      "joi",
+      "teetä",
+      "a\u0308iti",
+      "lepäsi"
+    ],
+    "chk": 649176785,
+    "tags": "0=H517;1=H8354;3=H517;4=H8354;6=H517;7=H7673",
+    "expectedOsis": "<w lemma=\"strong:H0517\">A\u0308iti</w> <w lemma=\"strong:H08354\">joi</w> kahvia, <w lemma=\"strong:H0517\">äiti</w> <w lemma=\"strong:H08354\">joi</w> teetä, <w lemma=\"strong:H0517\">a\u0308iti</w> <w lemma=\"strong:H07673\">lepäsi</w>."
+  },
+  {
+    "name": "one token with several numbers",
+    "osis": "Hän maalasi talonsa ja aitansa.",
+    "tokens": [
+      "Hän",
+      "maalasi",
+      "talonsa",
+      "ja",
+      "aitansa"
+    ],
+    "chk": 3482212268,
+    "tags": "1=H4886;2=H1004+H1931;3=H853+H2050+H5921;4=H214+H1931",
+    "expectedOsis": "Hän <w lemma=\"strong:H04886\">maalasi</w> <w lemma=\"strong:H01004 strong:H01931\">talonsa</w> <w lemma=\"strong:H0853 strong:H02050 strong:H05921\">ja</w> <w lemma=\"strong:H0214 strong:H01931\">aitansa</w>."
+  },
+  {
+    "name": "uncertain without alternatives",
+    "osis": "Lamppu syttyi keittiössä.",
+    "tokens": [
+      "Lamppu",
+      "syttyi",
+      "keittiössä"
+    ],
+    "chk": 1439372828,
+    "tags": "0=H216;1=H1961?",
+    "expectedOsis": "<w lemma=\"strong:H0216\">Lamppu</w> <w lemma=\"strong:H01961 strong.unsure:H01961\">syttyi</w> keittiössä."
+  },
+  {
+    "name": "uncertain with alternatives",
+    "osis": "The parcel came late.",
+    "tokens": [
+      "The",
+      "parcel",
+      "came",
+      "late"
+    ],
+    "chk": 3579623761,
+    "tags": "1=H3627?H4503;2=H1961?H935|H5060|H857;3=H309",
+    "expectedOsis": "The <w lemma=\"strong:H03627 strong.unsure:H03627 strong.alt:H04503\">parcel</w> <w lemma=\"strong:H01961 strong.unsure:H01961 strong.alt:H0935 strong.alt:H05060 strong.alt:H0857\">came</w> <w lemma=\"strong:H0309\">late</w>."
+  },
+  {
+    "name": "several uncertain numbers keep their own extras",
+    "osis": "Naapurimme lainasi tikkaat.",
+    "tokens": [
+      "Naapurimme",
+      "lainasi",
+      "tikkaat"
+    ],
+    "chk": 1400582359,
+    "tags": "0=H7934?H7138+H587?+H1931;1=G2258~G1510?G2036|G846+G3956+G1492~G3708?",
+    "expectedOsis": "<w lemma=\"strong:H07934 strong.unsure:H07934 strong.alt:H07138 strong:H0587 strong.unsure:H0587 strong:H01931\">Naapurimme</w> <w lemma=\"strong:G2258 strong.base:G1510 strong.unsure:G2258 strong.alt:G2036 strong.alt:G846 strong:G3956 strong:G1492 strong.base:G3708 strong.unsure:G1492\">lainasi</w> tikkaat."
+  },
+  {
+    "name": "base number alone",
+    "osis": "The gate was open.",
+    "tokens": [
+      "The",
+      "gate",
+      "was",
+      "open"
+    ],
+    "chk": 210181048,
+    "tags": "1=G4439;2=G2258~G1510;3=G455",
+    "expectedOsis": "The <w lemma=\"strong:G4439\">gate</w> <w lemma=\"strong:G2258 strong.base:G1510\">was</w> <w lemma=\"strong:G455\">open</w>."
+  },
+  {
+    "name": "base number with uncertainty",
+    "osis": "He saw smoke and was calm.",
+    "tokens": [
+      "He",
+      "saw",
+      "smoke",
+      "and",
+      "was",
+      "calm"
+    ],
+    "chk": 4118753864,
+    "tags": "1=G1492~G3708?;2=G2586;4=G2258~G1510?G1096|G5225;5=G2272",
+    "expectedOsis": "He <w lemma=\"strong:G1492 strong.base:G3708 strong.unsure:G1492\">saw</w> <w lemma=\"strong:G2586\">smoke</w> and <w lemma=\"strong:G2258 strong.base:G1510 strong.unsure:G2258 strong.alt:G1096 strong.alt:G5225\">was</w> <w lemma=\"strong:G2272\">calm</w>."
+  },
+  {
+    "name": "entry with several indexes interleaved with others",
+    "osis": "Matti ei ole koskaan ollut niin iloinen, eikä lapsikaan ollut.",
+    "tokens": [
+      "Matti",
+      "ei",
+      "ole",
+      "koskaan",
+      "ollut",
+      "niin",
+      "iloinen",
+      "eikä",
+      "lapsikaan",
+      "ollut"
+    ],
+    "chk": 1014141504,
+    "tags": "0=H376;1,3=H3808;2,4=H1961?H935;6=H8056;7,9=H369;8=H3206",
+    "expectedOsis": "<w lemma=\"strong:H0376\">Matti</w> <w lemma=\"strong:H03808\">ei</w> <w lemma=\"strong:H01961 strong.unsure:H01961 strong.alt:H0935\">ole</w> <w lemma=\"strong:H03808\">koskaan</w> <w lemma=\"strong:H01961 strong.unsure:H01961 strong.alt:H0935\">ollut</w> niin <w lemma=\"strong:H08056\">iloinen</w>, <w lemma=\"strong:H0369\">eikä</w> <w lemma=\"strong:H03206\">lapsikaan</w> <w lemma=\"strong:H0369\">ollut</w>."
+  },
+  {
+    "name": "Greek numbers with morphology codes",
+    "osis": "The teacher was reading all the letters.",
+    "tokens": [
+      "The",
+      "teacher",
+      "was",
+      "reading",
+      "all",
+      "the",
+      "letters"
+    ],
+    "chk": 172168911,
+    "tags": "0=G3588/T-NSM;1=G1320/N-NSM;2,3=G2258~G1510+G314/V-IAI-3S+V-PAP-NSM;4=G3956?/A-APN;6=G1121/N-APN",
+    "expectedOsis": "<w lemma=\"strong:G3588\" morph=\"robinson:T-NSM\">The</w> <w lemma=\"strong:G1320\" morph=\"robinson:N-NSM\">teacher</w> <w lemma=\"strong:G2258 strong.base:G1510 strong:G314\" morph=\"robinson:V-IAI-3S robinson:V-PAP-NSM\">was</w> <w lemma=\"strong:G2258 strong.base:G1510 strong:G314\" morph=\"robinson:V-IAI-3S robinson:V-PAP-NSM\">reading</w> <w lemma=\"strong:G3956 strong.unsure:G3956\" morph=\"robinson:A-APN\">all</w> the <w lemma=\"strong:G1121\" morph=\"robinson:N-APN\">letters</w>."
+  },
+  {
+    "name": "reference in running text and inside a note",
+    "osis": "The map in <reference osisRef=\"Story.2.1\">Story two</reference> is old<note type=\"crossReference\">See <reference osisRef=\"Story.3.4\">Story three</reference></note> but useful.",
+    "tokens": [
+      "The",
+      "map",
+      "in",
+      "Story",
+      "two",
+      "is",
+      "old",
+      "but",
+      "useful"
+    ],
+    "chk": 4070955311,
+    "tags": "1=G1125;3=G3056;4=G1417;6=G3820;8=G5539",
+    "expectedOsis": "The <w lemma=\"strong:G1125\">map</w> in <reference osisRef=\"Story.2.1\"><w lemma=\"strong:G3056\">Story</w> <w lemma=\"strong:G1417\">two</w></reference> is <w lemma=\"strong:G3820\">old</w><note type=\"crossReference\">See <reference osisRef=\"Story.3.4\">Story three</reference></note> but <w lemma=\"strong:G5539\">useful</w>."
+  },
+  {
+    "name": "letters outside the BMP",
+    "osis": "The sign \ud800\udf48 and x\ud800\udf48y stood \ud83d\ude00 there.",
+    "tokens": [
+      "The",
+      "sign",
+      "\ud800\udf48",
+      "and",
+      "x\ud800\udf48y",
+      "stood",
+      "there"
+    ],
+    "chk": 1694157970,
+    "tags": "1=H226;2=H3789;4=H8034;5=H5975;6=H8033",
+    "expectedOsis": "The <w lemma=\"strong:H0226\">sign</w> <w lemma=\"strong:H03789\">\ud800\udf48</w> and <w lemma=\"strong:H08034\">x\ud800\udf48y</w> <w lemma=\"strong:H05975\">stood</w> \ud83d\ude00 <w lemma=\"strong:H08033\">there</w>."
+  },
+  {
+    "name": "XML entity next to words",
+    "osis": "Salt &amp; pepper, bread&amp;butter: one &lt; two.",
+    "tokens": [
+      "Salt",
+      "pepper",
+      "bread",
+      "butter",
+      "one",
+      "two"
+    ],
+    "chk": 294729531,
+    "tags": "0=H4417;1=H3654;2=H3899;3=H2529;4=H259;5=H8147",
+    "expectedOsis": "<w lemma=\"strong:H04417\">Salt</w> &amp; <w lemma=\"strong:H03654\">pepper</w>, <w lemma=\"strong:H03899\">bread</w>&amp;<w lemma=\"strong:H02529\">butter</w>: <w lemma=\"strong:H0259\">one</w> &lt; <w lemma=\"strong:H08147\">two</w>."
+  },
+  {
+    "name": "underscore is not part of a word",
+    "osis": "Tiedosto kesä_loma avautui, _uusi_ kuva_2 ei.",
+    "tokens": [
+      "Tiedosto",
+      "kesä",
+      "loma",
+      "avautui",
+      "uusi",
+      "kuva",
+      "2",
+      "ei"
+    ],
+    "chk": 3439262575,
+    "tags": "0=H5612;1=H7019;2=H7676;3=H6605;4=H2319;6=H8147",
+    "expectedOsis": "<w lemma=\"strong:H05612\">Tiedosto</w> <w lemma=\"strong:H07019\">kesä</w>_<w lemma=\"strong:H07676\">loma</w> <w lemma=\"strong:H06605\">avautui</w>, _<w lemma=\"strong:H02319\">uusi</w>_ kuva_<w lemma=\"strong:H08147\">2</w> ei."
+  },
+  {
+    "name": "fractions and superscripts are part of a word",
+    "osis": "Piha on 40 m² ja aita 1½ metriä, ½ maalattu, x²-akseli.",
+    "tokens": [
+      "Piha",
+      "on",
+      "40",
+      "m²",
+      "ja",
+      "aita",
+      "1½",
+      "metriä",
+      "½",
+      "maalattu",
+      "x²-akseli"
+    ],
+    "chk": 2321279958,
+    "tags": "0=H2691;3=H520;5=H1447;6=H259;8=H2677;9=H4886;10=H7070",
+    "expectedOsis": "<w lemma=\"strong:H02691\">Piha</w> on 40 <w lemma=\"strong:H0520\">m²</w> ja <w lemma=\"strong:H01447\">aita</w> <w lemma=\"strong:H0259\">1½</w> metriä, <w lemma=\"strong:H02677\">½</w> <w lemma=\"strong:H04886\">maalattu</w>, <w lemma=\"strong:H07070\">x²-akseli</w>."
+  },
+  {
+    "name": "a doubled joiner parts words",
+    "osis": "Juna--bussi tai laiva-'vene' lähti -- vai jäi'-kö.",
+    "tokens": [
+      "Juna",
+      "bussi",
+      "tai",
+      "laiva",
+      "vene",
+      "lähti",
+      "vai",
+      "jäi",
+      "kö"
+    ],
+    "chk": 951338437,
+    "tags": "0=H7393;1=H5699;3=H591;4=H5600;5=H3318;7=H3427",
+    "expectedOsis": "<w lemma=\"strong:H07393\">Juna</w>--<w lemma=\"strong:H05699\">bussi</w> tai <w lemma=\"strong:H0591\">laiva</w>-'<w lemma=\"strong:H05600\">vene</w>' <w lemma=\"strong:H03318\">lähti</w> -- vai <w lemma=\"strong:H03427\">jäi</w>'-kö."
+  },
+  {
+    "name": "XML comment inside a word",
+    "osis": "The sun<!-- join? -->flower grew <!-- two words -->tall.",
+    "tokens": [
+      "The",
+      "sun",
+      "flower",
+      "grew",
+      "tall"
+    ],
+    "chk": 2699020083,
+    "tags": "1=H8121;2=H6731;3=H1431;4=H1364",
+    "expectedOsis": "The <w lemma=\"strong:H08121\">sun</w><!-- join? --><w lemma=\"strong:H06731\">flower</w> <w lemma=\"strong:H01431\">grew</w> <!-- two words --><w lemma=\"strong:H01364\">tall</w>."
+  },
+  {
+    "name": "Hebrew numbers with morphology codes",
+    "osis": "Hän avasi ikkunansa ja oli juuri huomannut lumen.",
+    "tokens": [
+      "Hän",
+      "avasi",
+      "ikkunansa",
+      "ja",
+      "oli",
+      "juuri",
+      "huomannut",
+      "lumen"
+    ],
+    "chk": 3335011364,
+    "tags": "0=H1931/HPp3ms;1=H6605/HC/Vqw3ms;2=H2474+H1931?/HR/Ncmsc/Sp3ms+HPp3ms;4,6=H7200?H5027/HVqp3ms;7=H7950/HTd/Ncmsa",
+    "expectedOsis": "<w lemma=\"strong:H01931\" morph=\"oshm:HPp3ms\">Hän</w> <w lemma=\"strong:H06605\" morph=\"oshm:HC/Vqw3ms\">avasi</w> <w lemma=\"strong:H02474 strong:H01931 strong.unsure:H01931\" morph=\"oshm:HR/Ncmsc/Sp3ms oshm:HPp3ms\">ikkunansa</w> ja <w lemma=\"strong:H07200 strong.unsure:H07200 strong.alt:H05027\" morph=\"oshm:HVqp3ms\">oli</w> juuri <w lemma=\"strong:H07200 strong.unsure:H07200 strong.alt:H05027\" morph=\"oshm:HVqp3ms\">huomannut</w> <w lemma=\"strong:H07950\" morph=\"oshm:HTd/Ncmsa\">lumen</w>."
+  },
+  {
+    "name": "morphology codes that differ only in case, and an Aramaic one",
+    "osis": "Poika kantoi korin, kori kannettiin kuninkaalle.",
+    "tokens": [
+      "Poika",
+      "kantoi",
+      "korin",
+      "kori",
+      "kannettiin",
+      "kuninkaalle"
+    ],
+    "chk": 3793863787,
+    "tags": "1=H5375/HVqp3ms;4=H5375/HVQp3ms;5=H4430/AR/Ncmsd/Td",
+    "expectedOsis": "Poika <w lemma=\"strong:H05375\" morph=\"oshm:HVqp3ms\">kantoi</w> korin, kori <w lemma=\"strong:H05375\" morph=\"oshm:HVQp3ms\">kannettiin</w> <w lemma=\"strong:H04430\" morph=\"oshm:AR/Ncmsd/Td\">kuninkaalle</w>."
+  }
+]

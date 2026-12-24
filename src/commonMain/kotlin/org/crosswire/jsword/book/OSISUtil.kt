@@ -23,6 +23,7 @@ import kotlin.jvm.JvmStatic
 import org.crosswire.common.diff.Difference
 import org.crosswire.common.diff.EditType
 import org.crosswire.jsword.JSOtherMsg
+import org.crosswire.jsword.book.strongs.JoinedText
 import org.crosswire.jsword.passage.Key
 import org.crosswire.jsword.passage.NoSuchKeyException
 import org.crosswire.jsword.passage.NoSuchVerseException
@@ -450,6 +451,9 @@ private constructor() {
         const val LEMMA_MISC = "lemma:"
         const val MORPH_ROBINSONS = "robinson:"
 
+        /** Code of a whole Hebrew word, as the module OSHB writes it and the dictionary OSHM explains it. */
+        const val MORPH_OSHM = "oshm:"
+
         /**
          * Constant for Strong's numbering morphology
          */
@@ -662,6 +666,7 @@ private constructor() {
          * [getCanonicalText] with a say over the separator space it inserts where two text nodes meet without
          * whitespace: [separate] gets the last character already written and the text about to be appended, and
          * returns false to join them directly. Whitespace that is part of the text itself is never touched.
+         * [JoinedText] never gets a separator.
          */
         fun getCanonicalText(root: Element?, separate: (previous: Char, next: String) -> Boolean): String {
             // if someone passes a root element which has text in, we need to check whether it's worth processing.
@@ -707,7 +712,7 @@ private constructor() {
                     // Ignore empty text nodes and do not add 
                     if (text.length != 0) {
                         //do not add spaces when within a OSIS seg
-                        if (lastIndex >= 0 && !buffer[lastIndex].isJavaWhitespace() && !text[0].isJavaWhitespace() && separate(buffer[lastIndex], text)) {
+                        if (data !is JoinedText && lastIndex >= 0 && !buffer[lastIndex].isJavaWhitespace() && !text[0].isJavaWhitespace() && separate(buffer[lastIndex], text)) {
                             buffer.append(' ')
                         }
                         buffer.append(text)
@@ -905,7 +910,7 @@ private constructor() {
                     // containing entities.
                     val lastIndex = buffer.length - 1
                     val text = data.text
-                    if (lastIndex >= 0 && !buffer[lastIndex].isJavaWhitespace() && (text.length == 0 || !text[0].isJavaWhitespace()) && OSIS_ELEMENT_SEG != parent.name && separate(buffer[lastIndex], text)) {
+                    if (data !is JoinedText && lastIndex >= 0 && !buffer[lastIndex].isJavaWhitespace() && (text.length == 0 || !text[0].isJavaWhitespace()) && OSIS_ELEMENT_SEG != parent.name && separate(buffer[lastIndex], text)) {
                         buffer.append(' ')
                     }
                     buffer.append(text)

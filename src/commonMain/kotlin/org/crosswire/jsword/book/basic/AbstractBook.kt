@@ -32,6 +32,7 @@ import org.crosswire.jsword.book.BookDriver
 import org.crosswire.jsword.book.BookException
 import org.crosswire.jsword.book.BookMetaData
 import org.crosswire.jsword.book.FeatureType
+import org.crosswire.jsword.book.strongs.StrongsOverlays
 import org.crosswire.jsword.book.sword.AbstractBackend
 import org.crosswire.jsword.book.sword.Backend
 import org.crosswire.jsword.book.sword.processing.NoOpRawTextProcessor
@@ -356,7 +357,8 @@ abstract class AbstractBook
      * @see org.crosswire.jsword.book.Book#hasFeature(org.crosswire.jsword.book.FeatureType)
      */
     override fun hasFeature(feature: FeatureType?): Boolean {
-        return bmd!!.hasFeature(feature)
+        return bmd!!.hasFeature(feature) ||
+            (feature == FeatureType.STRONGS_NUMBERS && StrongsOverlays.overlayFor(this) != null)
     }
 
     /* (non-Javadoc)

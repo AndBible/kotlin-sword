@@ -9,6 +9,7 @@ import org.crosswire.jsword.book.BookException
 import org.crosswire.jsword.book.sword.SwordBookMetaData
 import org.crosswire.jsword.book.FeatureType
 import org.crosswire.jsword.book.OSISUtil
+import org.crosswire.jsword.book.strongs.StrongsOverlays
 import org.crosswire.jsword.index.IndexPolicy
 import org.crosswire.jsword.index.analysis.BookAnalyzers
 import org.crosswire.jsword.index.analysis.StrongsTokens
@@ -18,6 +19,9 @@ import org.crosswire.jsword.passage.Verse
 
 /** Thrown inside a build when its job was cancelled; the manager maps it to status UNDONE. */
 internal class IndexBuildCancelled : Exception("index build cancelled")
+
+/** Thrown inside a build when the book's Strong's add-on changed under it; the manager builds again. */
+internal class StrongsAddonChanged : Exception("the Strong's add-on changed during the index build")
 
 /**
  * Builds one book's FTS5 index file. Mirrors `LuceneIndex.generateSearchIndexImpl`:
@@ -37,28 +41,43 @@ internal class FtsIndexBuilder(
     /**
      * Writes the index to [target] (created fresh) and returns the keys that could not be read, with the number of keys
      * processed (readable or not, nameless tree containers excluded). The store is closed on every path. [isCancelled] is polled after every key; true aborts with [IndexBuildCancelled], leaving [target]
-     * for the caller to delete.
+     * for the caller to delete. A change of the book's Strong's add-on does the same with [StrongsAddonChanged]: the
+     * entries before it have other numbers than those after it.
      */
     fun build(target: Path, job: Progress, isCancelled: () -> Boolean): BuildResult {
         val errors = ArrayList<Key>()
+        val strongsOverlay = StrongsOverlays.identityFor(book)
         val store = FtsIndexStore.create(target)
         try {
             val root = book.getGlobalKeyList()
             val size = root.getCardinality()
-            val includeStrongs = book.bookMetaData.hasFeature(FeatureType.STRONGS_NUMBERS) && policy.isStrongsIndexed
+            val includeStrongs = book.hasFeature(FeatureType.STRONGS_NUMBERS) && policy.isStrongsIndexed
             val state = State(size)
             store.beginBuild()
-            walk(store, root, job, errors, includeStrongs, state, isCancelled)
-            store.writeMetadata(metadata(size))
+            var damaged: String? = null
+            var overlay = StrongsOverlays.overlayFor(book)
+            fun noticeDamage() {
+                // The overlay of the last read can have been replaced since, by one that knows nothing of its damage.
+                val previous = overlay
+                overlay = StrongsOverlays.overlayFor(book)
+                if (damaged == null) damaged = (previous?.takeIf { it.readFailed } ?: overlay?.takeIf { it.readFailed })?.let(StrongsOverlays::damagedIdentity)
+            }
+            walk(store, root, job, errors, includeStrongs, state) {
+                if (isCancelled()) throw IndexBuildCancelled()
+                if (StrongsOverlays.identityFor(book) != strongsOverlay) throw StrongsAddonChanged()
+                noticeDamage()
+            }
+            noticeDamage()
+            store.writeMetadata(metadata(size, damaged ?: strongsOverlay))
             store.commitBuild()
-            return BuildResult(errors, state.done + errors.size)
+            return BuildResult(errors, state.done + errors.size, strongsOverlay)
         } finally {
             store.close()
         }
     }
 
-    /** What a build found: the keys that could not be read, and how many keys it processed in all. */
-    class BuildResult(val errors: List<Key>, val processed: Int)
+    /** What a build found: the keys that could not be read, how many keys it processed in all, and [StrongsOverlays.identityFor] the book. */
+    class BuildResult(val errors: List<Key>, val processed: Int, val strongsOverlay: String?)
 
     private class State(val size: Int) {
         var done = 0
@@ -68,10 +87,10 @@ internal class FtsIndexBuilder(
     }
 
     private fun walk(store: FtsIndexStore, key: Key, job: Progress, errors: MutableList<Key>, includeStrongs: Boolean,
-                     s: State, isCancelled: () -> Boolean) {
+                     s: State, checkCurrent: () -> Unit) {
         val analyzer = BookAnalyzers.forBook(book)
         for (sub in key) {
-            if (isCancelled()) throw IndexBuildCancelled()
+            checkCurrent()
             // A tree key (general book) iterates itself first and then every descendant, depth first (KeyIterator), so
             // no recursion is needed: Lucene's recursion on canHaveChildren() never terminated for such a key.
             // Nameless tree containers have no text, including a nested root in the global key list.
@@ -97,7 +116,7 @@ internal class FtsIndexBuilder(
      * to compute, and it changes when a module update adds or removes entries or bumps its version. Staleness checks
      * ([FtsIndexManager.needsReindexing]) compare the book version, not the fingerprint, which is for diagnostics.
      */
-    private fun metadata(keyCount: Int): FtsIndexMetadata {
+    private fun metadata(keyCount: Int, strongsOverlay: String?): FtsIndexMetadata {
         val version = book.bookMetaData.getProperty(SwordBookMetaData.KEY_VERSION)
         return FtsIndexMetadata(
             schemaVersion = FTS_SCHEMA_VERSION,
@@ -106,6 +125,7 @@ internal class FtsIndexBuilder(
             bookInitials = book.initials,
             bookVersion = version,
             sourceFingerprint = "keys=$keyCount;version=${version ?: ""}",
+            strongsOverlay = strongsOverlay,
         )
     }
 

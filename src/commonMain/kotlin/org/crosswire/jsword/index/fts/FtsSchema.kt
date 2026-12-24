@@ -32,6 +32,8 @@ internal data class FtsIndexMetadata(
     val bookInitials: String,
     val bookVersion: String?,
     val sourceFingerprint: String,
+    /** The Strong's add-on whose numbers are in the index, `<initials>:<version>`; null when there was none. */
+    val strongsOverlay: String? = null,
 )
 
 /**

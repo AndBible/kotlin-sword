@@ -100,7 +100,7 @@ open class RawLDBackend<T : RawLDBackendState>
         val visited = HashSet<Int>()
         var target: String = key
         while (true) {
-            var pos = search(state, target)
+            var pos = findEntry(state, target)
             if (pos in visited) {
                 pos = findUnvisitedDuplicate(state, pos, visited)
             }
@@ -295,7 +295,7 @@ open class RawLDBackend<T : RawLDBackendState>
             if (index < getCardinality()) {
                 val dataIndex = getIndex(state, index.toLong())
                 val entry = getEntry(state, bookMetaData.initials, dataIndex)
-                val keytitle = internal2external(entry.getKey())
+                val keytitle = ownCode(state, index) ?: internal2external(entry.getKey())
                 return DefaultLeafKeyList(keytitle)
             }
         } catch (e: BookException) {
@@ -317,7 +317,7 @@ open class RawLDBackend<T : RawLDBackendState>
         var state: RawLDBackendState? = null
         try {
             state = initState()
-            return search(state, that!!.getName())
+            return findEntry(state, that!!.getName())
         } catch (e: IOException) {
             return -getCardinality() - 1
         } catch (e: BookException) {
@@ -334,7 +334,7 @@ open class RawLDBackend<T : RawLDBackendState>
         var state: RawLDBackendState? = null
         try {
             state = initState()
-            val entry = search(state, key!!.getName())
+            val entry = findEntry(state, key!!.getName())
             // Read the offset and size for this key from the index
             val buffer = SwordUtil.readRAF(state.getIdxRaf(), (entry * entrysize).toLong(), entrysize)
             var entrySize = 0
@@ -405,6 +405,47 @@ open class RawLDBackend<T : RawLDBackendState>
      */
     protected open fun getEntry(state: RawLDBackendState?, entry: DataEntry): DataEntry {
         return entry
+    }
+
+    /**
+     * [search], but in a Hebrew morphology dictionary only the entry about exactly the code [key]: one whose code differs in
+     * case explains another code, so it counts as not found. The key of the index itself, in capitals, still finds an
+     * entry: older bookmarks and windows have such keys, and [get] names the code that the entry is about.
+     *
+     * A bookmark made earlier on an OSHM entry has that upper-case key. It still opens, but where the code has lower-case
+     * letters the entry is no longer highlighted, as its key is now the code. For a pair that differs only in case it may
+     * open either entry.
+     */
+    @Throws(IOException::class)
+    private fun findEntry(state: RawLDBackendState, key: String): Int {
+        val found = search(state, key)
+        if (found < 0 || !namesKeysByCode) return found
+        val code = ownCode(state, found)
+        if (code == null || code == key) return found
+        val indexKey = readSearchKey(state, found)
+        for (step in intArrayOf(-1, 1)) {
+            var i = found + step
+            while (i in 0 until getCardinality() && readSearchKey(state, i) == indexKey) {
+                if (ownCode(state, i) == key) return i
+                i += step
+            }
+        }
+        return if (key == key.uppercase()) found else -(found + 1)
+    }
+
+    /**
+     * The index of OSHM, the dictionary of Hebrew morphology codes, is in capitals, but case matters in the codes:
+     * `HVqp3ms` and `HVQp3ms` have the same index key. The exact code is only in the entry, `<entryFree n="HVqp3ms">`.
+     */
+    private val namesKeysByCode: Boolean get() = bookMetaData.hasFeature(FeatureType.HEBREW_PARSE)
+
+    /** The code in entry [i] of a Hebrew morphology dictionary, if it is the index key but for case; else null. */
+    @Throws(IOException::class)
+    private fun ownCode(state: RawLDBackendState, i: Int): String? {
+        if (!namesKeysByCode) return null
+        val entry = getEntry(state, bookMetaData.initials, getIndex(state, i.toLong()))
+        val code = entryCode.find(getRawText(getEntry(state, entry)))?.groupValues?.get(1)
+        return code?.takeIf { it.equals(entry.getKey(), ignoreCase = true) }
     }
 
     /**
@@ -736,6 +777,9 @@ open class RawLDBackend<T : RawLDBackendState>
     }
 
     private companion object {
+        /** The code at the head of an entry of a Hebrew morphology dictionary. */
+        private val entryCode = Regex("<entryFree\\b[^>]*?\\sn=\"([^\"]*)\"")
+
         private val log: Logger = LoggerFactory.getLogger(RawLDBackend::class)
 
         /**

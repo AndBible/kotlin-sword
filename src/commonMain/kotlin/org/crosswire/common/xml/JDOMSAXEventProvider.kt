@@ -23,9 +23,12 @@ import fi.sykero.kdom.Document
 import fi.sykero.kdom.sax.KdomEventProvider
 import fi.sykero.kdom.sax.ContentHandler
 import fi.sykero.kdom.sax.SAXException
+import org.crosswire.jsword.book.strongs.withoutAddedStrongs
 
 /**
- * A SAXEventProvider that provides SAX events from a JDOM Document.
+ * A SAXEventProvider that provides SAX events from a JDOM Document. Words that a Strong's add-on wrapped are given as the
+ * undivided text of the Bible ([withoutAddedStrongs]): a handler makes text of the events, and the text it makes can
+ * depend on where a run of characters ends.
  * 
  * @see gnu.lgpl.License The GNU Lesser General Public License for details.
  * @author Joe Walker
@@ -46,7 +49,7 @@ open class JDOMSAXEventProvider
     override fun provideSAXEvents(handler: ContentHandler?) {
         val document = doc ?: return
         try {
-            KdomEventProvider(document).provideSAXEvents(requireNotNull(handler))
+            KdomEventProvider(withoutAddedStrongs(document)).provideSAXEvents(requireNotNull(handler))
         } catch (e: SAXException) {
             throw SAXException(fi.sykero.kdom.JDOMException("Encountered a SAX exception processing the Document: ", e))
         }
