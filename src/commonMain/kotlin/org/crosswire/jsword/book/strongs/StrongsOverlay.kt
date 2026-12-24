@@ -20,6 +20,12 @@ interface StrongsOverlay {
 
     /** What the add-on stores for [osisId], such as `Gen.1.3` in the target's own versification; null when nothing usable. */
     fun tags(osisId: String): StoredTags?
+
+    /** Whether something could not be read, so that [tags] was null for verses that may have numbers. */
+    val readFailed: Boolean get() = false
+
+    /** Another value when the same version of the add-on was installed again. */
+    val fileStamp: String get() = ""
 }
 
 /** One row of an add-on: [tags] are valid only for a verse whose [verseCheck] is [chk]. */
@@ -42,7 +48,18 @@ object StrongsOverlays {
     var provider: StrongsOverlayProvider? = null
 
     /** What an index of [book] records about its numbers, so that it can be told when they are others; null without an add-on. */
-    internal fun identityFor(book: Book): String? = overlayFor(book)?.let { "${it.id}:${it.version}" }
+    internal fun identityFor(book: Book): String? = overlayFor(book)?.let(::identity)
+
+    private fun identity(overlay: StrongsOverlay) = "${overlay.id}:${overlay.version}"
+
+    /** What an index records instead of [identityFor] when numbers are missing from it because [overlay] is damaged. */
+    internal fun damagedIdentity(overlay: StrongsOverlay): String = "${identity(overlay)}:damaged:${overlay.fileStamp}"
+
+    /** Whether an index of [book] that recorded [identity] has the numbers a build now would find. */
+    internal fun isCurrent(book: Book, identity: String?): Boolean {
+        val overlay = overlayFor(book) ?: return identity == null
+        return identity == identity(overlay) || identity == damagedIdentity(overlay)
+    }
 
     /** Tells that many of the verses in one read of a Bible do not fit its add-on. Tests replace it. */
     internal var reportPoorFit: (book: Book, overlay: StrongsOverlay, failed: Int, checked: Int) -> Unit =

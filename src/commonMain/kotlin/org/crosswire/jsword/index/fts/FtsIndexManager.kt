@@ -115,7 +115,7 @@ class FtsIndexManager internal constructor(
             meta.analyzerId != BookAnalyzers.analyzerId(book.language.code) ||
             meta.codec != SearchTokenCodec.ID ||
             meta.bookVersion != version ||
-            meta.strongsOverlay != StrongsOverlays.identityFor(book)
+            !StrongsOverlays.isCurrent(book, meta.strongsOverlay)
     }
 
     /**
@@ -136,19 +136,13 @@ class FtsIndexManager internal constructor(
             val key = indexKey(book)
             fun isBuilding() = synchronized(lock) { building.containsKey(key) }
             if (isBuilding() || hasUsableIndex(book) == (status == IndexStatus.DONE)) continue
-            if (status == IndexStatus.DONE) {
-                // A build that started meanwhile owns the status now.
-                // (Listeners of the status run outside [lock].)
-                if (isBuilding() || book.indexStatus != status) continue
-                book.indexStatus = IndexStatus.UNDONE
-            } else {
-                // Under the book lock, so that [deleteIndex] cannot delete the file between the check and the status.
-                val restored = synchronized(bookLock(key)) {
-                    (!isBuilding() && book.indexStatus == status && hasUsableIndex(book)).also { if (it) book.indexStatus = IndexStatus.DONE }
+            // Again under the book lock, which builds and [deleteIndex] hold while they change the file and the status.
+            synchronized(bookLock(key)) {
+                if (!isBuilding() && book.indexStatus == status && hasUsableIndex(book) != (status == IndexStatus.DONE)) {
+                    book.indexStatus = if (status == IndexStatus.DONE) IndexStatus.UNDONE else IndexStatus.DONE
+                    changed++
                 }
-                if (!restored) continue
             }
-            changed++
         }
         return changed
     }

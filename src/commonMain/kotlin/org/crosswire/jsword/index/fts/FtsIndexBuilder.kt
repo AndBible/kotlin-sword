@@ -54,11 +54,15 @@ internal class FtsIndexBuilder(
             val includeStrongs = book.hasFeature(FeatureType.STRONGS_NUMBERS) && policy.isStrongsIndexed
             val state = State(size)
             store.beginBuild()
+            var damaged: String? = null
+            fun noticeDamage() { StrongsOverlays.overlayFor(book)?.takeIf { it.readFailed }?.let { damaged = StrongsOverlays.damagedIdentity(it) } }
             walk(store, root, job, errors, includeStrongs, state) {
                 if (isCancelled()) throw IndexBuildCancelled()
                 if (StrongsOverlays.identityFor(book) != strongsOverlay) throw StrongsAddonChanged()
+                noticeDamage()
             }
-            store.writeMetadata(metadata(size, strongsOverlay))
+            noticeDamage()
+            store.writeMetadata(metadata(size, damaged ?: strongsOverlay))
             store.commitBuild()
             return BuildResult(errors, state.done + errors.size, strongsOverlay)
         } finally {
@@ -66,7 +70,7 @@ internal class FtsIndexBuilder(
         }
     }
 
-    /** What a build found: the keys that could not be read, how many keys it processed in all, and [FtsIndexMetadata.strongsOverlay]. */
+    /** What a build found: the keys that could not be read, how many keys it processed in all, and [StrongsOverlays.identityFor] the book. */
     class BuildResult(val errors: List<Key>, val processed: Int, val strongsOverlay: String?)
 
     private class State(val size: Int) {

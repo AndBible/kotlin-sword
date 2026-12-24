@@ -57,11 +57,16 @@ class StrongsIndexIdentityTest {
     private val target get() = book("K4RawText")
 
     /** An add-on for [target] only. */
-    private fun use(id: String, version: String) {
+    private fun use(id: String, version: String, file: String = "", damagedAt: String? = null) {
         val overlay = object : StrongsOverlay {
             override val id = id
             override val version = version
-            override fun tags(osisId: String): StoredTags? = null
+            override val fileStamp = file
+            override var readFailed = false
+            override fun tags(osisId: String): StoredTags? {
+                if (osisId == damagedAt) readFailed = true
+                return null
+            }
         }
         StrongsOverlays.provider = StrongsOverlayProvider { if (it.initials == "K4RawText") overlay else null }
     }
@@ -92,6 +97,27 @@ class StrongsIndexIdentityTest {
         assertTrue(manager.needsReindexing(target), "removed")
         use("Addon", "1.0")
         assertFalse(manager.needsReindexing(target), "the same one again")
+    }
+
+    /**
+     * An index made from a damaged file lacks numbers. It is as good as that file, so it is current while the file stays,
+     * also after a restart, and outdated when the same version is installed again.
+     */
+    @Test fun anIndexFromADamagedFileIsCurrentOnlyForThatFile() {
+        val keys = target.getGlobalKeyList().map { it.getOsisID() }
+        for (damagedAt in listOf(keys[1], keys.last())) {
+            use("Addon", "1.0", file = "first", damagedAt)
+            manager.scheduleIndexCreation(target)
+            assertEquals(IndexStatus.DONE, target.indexStatus)
+            assertFalse(manager.needsReindexing(target))
+            use("Addon", "1.0", file = "first") // restarted, the damage is not found yet
+            assertFalse(manager.needsReindexing(target))
+            use("Addon", "1.0", file = "second")
+            assertTrue(manager.needsReindexing(target), "damaged at $damagedAt")
+        }
+        manager.scheduleIndexCreation(target)
+        use("Addon", "1.0", file = "third")
+        assertFalse(manager.needsReindexing(target), "a whole file is known by its version alone")
     }
 
     @Test fun theIndexOfAnotherBookIsUnaffected() {
