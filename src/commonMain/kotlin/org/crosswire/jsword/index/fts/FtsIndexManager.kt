@@ -117,6 +117,13 @@ class FtsIndexManager internal constructor(
     }
 
     /**
+     * True when [book]'s index holds Strong's numbers, so a Strong's search of it can find something. Which words are
+     * tagged differs from module to module, so this looks at the index as a whole and never at particular verses.
+     */
+    fun hasStrongsNumbers(book: Book): Boolean =
+        isIndexed(book) && FtsIndexStore.open(finalPath(book), readOnly = true)?.use { it.hasStrongs() } == true
+
+    /**
      * Startup marks a book `DONE` from the mere existence of its index file, which is cheap enough for the thread that
      * registers the books (Main on Android). This is the full check, to run once off that thread: every book in
      * [installed] that is `DONE` but whose index is empty, corrupt, stale or of another engine goes back to `UNDONE`,
@@ -205,7 +212,7 @@ class FtsIndexManager internal constructor(
                 } catch (e: IndexBuildCancelled) {
                     // cancelled by the user: UNDONE, nothing to report
                 } catch (e: Exception) {
-                    Reporter.informUser(this, e)
+                    reportBuildFailure(book, e)
                 } finally {
                     deleteDb(creating)
                     if (owner) book.indexStatus = finalStatus
@@ -217,7 +224,7 @@ class FtsIndexManager internal constructor(
             }
             if (currentPolicy.isSerial()) synchronized(serialLock) { run() } else run()
         } catch (e: Exception) {
-            Reporter.informUser(this, e)
+            reportBuildFailure(book, e)
         } finally {
             if (registered) { // failed before the build lock was reached
                 if (synchronized(lock) { building[key] === token }) {
@@ -227,6 +234,14 @@ class FtsIndexManager internal constructor(
                 job?.done()
             }
         }
+    }
+
+    /** Logs a failed build and tells the user, naming the document: a bare error message does not say what failed. */
+    private fun reportBuildFailure(book: Book, e: Exception) {
+        log.warn("Creating the search index of {} failed", book.initials, e)
+        // TRANSLATOR: Error condition: The search index could not be created. {0} is the document, {1} the reason.
+        val message = JSMsg.gettext("Creating the search index of {0} failed: {1}", book.name, e.message ?: e.toString())
+        Reporter.informUser(this, BookException(message, e))
     }
 
     @Throws(BookException::class)

@@ -106,6 +106,9 @@ internal class FtsIndexStore private constructor(private val db: SQLiteConnectio
         return out
     }
 
+    /** Whether any entry has a Strong's number. */
+    fun hasStrongs(): Boolean = db.prepare("SELECT 1 FROM strongs LIMIT 1").use { it.step() }
+
     /** Eager: all rows are read inside the call (memory O(vocabulary)) and only then wrapped as a [Sequence]. */
     fun strongsVocabulary(): Sequence<String> = strings("SELECT DISTINCT token FROM strongs ORDER BY token").asSequence()
 
