@@ -408,13 +408,16 @@ open class RawLDBackend<T : RawLDBackendState>
     }
 
     /**
-     * [search], but of Hebrew morphology entries whose keys differ only in case, the one about exactly [key]. Without
-     * such an entry the result is that of [search]; [get] then names the key by the code that the entry is about.
+     * [search], but in a Hebrew morphology dictionary only the entry about exactly the code [key]: one whose code differs in
+     * case explains another code, so it counts as not found. The key of the index itself, in capitals, still finds an
+     * entry: older bookmarks and windows have such keys, and [get] names the code that the entry is about.
      */
     @Throws(IOException::class)
     private fun findEntry(state: RawLDBackendState, key: String): Int {
         val found = search(state, key)
-        if (found < 0 || !namesKeysByCode || ownCode(state, found) == key) return found
+        if (found < 0 || !namesKeysByCode) return found
+        val code = ownCode(state, found)
+        if (code == null || code == key) return found
         val indexKey = readSearchKey(state, found)
         for (step in intArrayOf(-1, 1)) {
             var i = found + step
@@ -423,7 +426,7 @@ open class RawLDBackend<T : RawLDBackendState>
                 i += step
             }
         }
-        return found
+        return if (key == key.uppercase()) found else -(found + 1)
     }
 
     /**

@@ -55,7 +55,7 @@ object StrongsTags {
         return TagEntry(indexes, numbers, morphs)
     }
 
-    /** Whether [morph] is of the kind that belongs to [number]. No text is a code of both kinds. */
+    /** Whether [morph] is of the kind that belongs to [number]. No code in use is of both kinds. */
     private fun fits(number: String, morph: String): Boolean =
         if (number[0] == 'H') {
             (morph.startsWith('H') || morph.startsWith('A')) && morph.substring(1).split('/').all(oshmPart::matches)
@@ -71,6 +71,8 @@ object StrongsTags {
         val own = sides[0].split('~')
         val alternatives = sides.getOrNull(1)?.takeIf { it.isNotEmpty() }?.split('|').orEmpty()
         if (sides.size > 2 || own.size > 2 || !(own + alternatives).all(number::matches)) return null
+        // Only a Greek number has a number of its dictionary form besides, and a different one.
+        if (own.size == 2 && (own.any { it[0] == 'H' } || own[0] == own[1])) return null
         return TaggedNumber(own[0], own.getOrNull(1), unsure = sides.size == 2, alternatives)
     }
 

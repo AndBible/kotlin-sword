@@ -4,11 +4,15 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
 import java.util.zip.Deflater
+import org.crosswire.jsword.book.BookException
+import org.crosswire.jsword.passage.DefaultLeafKeyList
 import org.crosswire.jsword.passage.Key
 import org.crosswire.jsword.passage.NoSuchKeyException
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -100,10 +104,19 @@ class HebrewMorphologyKeysTest {
         assertEquals("passive", textOf(book, book.getKey("HVQp3ms")))
     }
 
-    @Test fun aCodeWithoutAnEntryIsToldApartFromTheEntryThatIsFound() {
-        // What a user types or an old link has is still found, but the key says which code the entry is about.
-        assertEquals("HC/VHw3ms", module().getKey("HC/Vhw3ms").getName())
-        assertThrows(NoSuchKeyException::class.java) { module().getKey("HVqp3mp") }
+    @Test fun aCodeWithoutItsOwnEntryIsNotFound() {
+        val book = module()
+        for (code in listOf("HC/Vhw3ms", "hNp", "AC/Vqw3ms", "HVqp3mp")) {
+            assertThrows(code, NoSuchKeyException::class.java) { book.getKey(code) }
+            assertFalse(code, book.contains(DefaultLeafKeyList(code)))
+            assertThrows(code, BookException::class.java) { book.getRawText(DefaultLeafKeyList(code)) }
+        }
+    }
+
+    /** Stored before keys had the exact code. The name of the key tells which code the entry is about. */
+    @Test fun theKeyOfTheIndexIsStillFound() {
+        assertEquals("HNp", module().getKey("HNP").getName())
+        assertTrue(module().getKey("HVQP3MS").getName() in listOf("HVqp3ms", "HVQp3ms"))
     }
 
     @Test fun everyListedKeyOpensItsOwnEntry() {
