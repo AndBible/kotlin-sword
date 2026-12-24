@@ -928,3 +928,4 @@ org.crosswire.jsword.index.IndexManager + M public default hasUsableIndex(org.cr
 org.crosswire.common.util.NetUtil + M public static filePathOf(java.lang.String,java.lang.String): okio.Path throws [] # Windows: file: URI path to okio Path, drops the slash before a drive letter (separator injectable for tests)
 org.crosswire.common.util.NetUtil + M public static fileUriPathOf(okio.Path,boolean,java.lang.String): java.lang.String throws [] # Windows: okio Path to the path of a file: URI (C:\x -> /C:/x), reverse of filePathOf
 org.crosswire.common.util.NetUtil + M public static fileKUri(okio.Path,boolean,java.lang.String): java.net.URI throws [] # file: KUri for an okio Path, Windows-aware (separator injectable for tests)
+org.crosswire.jsword.book.OSISUtil + F public static final MORPH_OSHM: java.lang.String = oshm: # AndBible/and-bible#835: prefix of a Hebrew morphology code (OSHM dictionary), beside MORPH_ROBINSONS
