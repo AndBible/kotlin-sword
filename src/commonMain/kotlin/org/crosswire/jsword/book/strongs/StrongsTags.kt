@@ -17,9 +17,12 @@ data class TagEntry(val indexes: List<Int>, val numbers: List<TaggedNumber>, val
 
 /** Reads the `tags` column of a Strong's add-on, format 1. */
 object StrongsTags {
-    private const val NUMBER = "[HG][1-9][0-9]*"
+    /** More characters than this break the format. The longest verses need some hundreds. */
+    const val MAX_LENGTH = 10_000
+
+    // No repeated groups: each repetition takes stack, and an overflow is not an exception that a reader could catch.
     private val index = Regex("0|[1-9][0-9]*")
-    private val number = Regex("($NUMBER)(?:~($NUMBER))?(\\?((?:$NUMBER(?:\\|$NUMBER)*)?))?")
+    private val number = Regex("[HG][1-9][0-9]*")
     private val morph = Regex("[A-Za-z0-9-]+")
 
     /**
@@ -28,6 +31,7 @@ object StrongsTags {
      */
     fun parse(tags: String): List<TagEntry>? {
         if (tags.isEmpty()) return emptyList()
+        if (tags.length > MAX_LENGTH) return null
         val entries = tags.split(';').map { parseEntry(it) ?: return null }
         val firstIndexes = entries.map { it.indexes.first() }
         val allIndexes = entries.flatMap { it.indexes }
@@ -52,13 +56,11 @@ object StrongsTags {
     private fun parseIndex(text: String): Int? = if (index.matches(text)) text.toIntOrNull() else null
 
     private fun parseNumber(text: String): TaggedNumber? {
-        val groups = number.matchEntire(text)?.groups ?: return null
-        return TaggedNumber(
-            number = groups[1]!!.value,
-            base = groups[2]?.value,
-            unsure = groups[3] != null,
-            alternatives = groups[4]?.value?.takeIf { it.isNotEmpty() }?.split('|').orEmpty(),
-        )
+        val sides = text.split('?')
+        val own = sides[0].split('~')
+        val alternatives = sides.getOrNull(1)?.takeIf { it.isNotEmpty() }?.split('|').orEmpty()
+        if (sides.size > 2 || own.size > 2 || !(own + alternatives).all(number::matches)) return null
+        return TaggedNumber(own[0], own.getOrNull(1), unsure = sides.size == 2, alternatives)
     }
 
     private fun isAscending(values: List<Int>): Boolean = values.zipWithNext().all { (a, b) -> a < b }
