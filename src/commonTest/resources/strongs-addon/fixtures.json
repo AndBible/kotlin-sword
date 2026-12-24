@@ -413,5 +413,37 @@
     "chk": 2699020083,
     "tags": "1=H8121;2=H6731;3=H1431;4=H1364",
     "expectedOsis": "The <w lemma=\"strong:H08121\">sun</w><!-- join? --><w lemma=\"strong:H06731\">flower</w> <w lemma=\"strong:H01431\">grew</w> <!-- two words --><w lemma=\"strong:H01364\">tall</w>."
+  },
+  {
+    "name": "Hebrew numbers with morphology codes",
+    "osis": "Hän avasi ikkunansa ja oli juuri huomannut lumen.",
+    "tokens": [
+      "Hän",
+      "avasi",
+      "ikkunansa",
+      "ja",
+      "oli",
+      "juuri",
+      "huomannut",
+      "lumen"
+    ],
+    "chk": 3335011364,
+    "tags": "0=H1931/HPp3ms;1=H6605/HC/Vqw3ms;2=H2474+H1931?/HR/Ncmsc/Sp3ms+HPp3ms;4,6=H7200?H5027/HVqp3ms;7=H7950/HTd/Ncmsa",
+    "expectedOsis": "<w lemma=\"strong:H01931\" morph=\"oshm:HPp3ms\">Hän</w> <w lemma=\"strong:H06605\" morph=\"oshm:HC/Vqw3ms\">avasi</w> <w lemma=\"strong:H02474 strong:H01931 strong.unsure:H01931\" morph=\"oshm:HR/Ncmsc/Sp3ms oshm:HPp3ms\">ikkunansa</w> ja <w lemma=\"strong:H07200 strong.unsure:H07200 strong.alt:H05027\" morph=\"oshm:HVqp3ms\">oli</w> juuri <w lemma=\"strong:H07200 strong.unsure:H07200 strong.alt:H05027\" morph=\"oshm:HVqp3ms\">huomannut</w> <w lemma=\"strong:H07950\" morph=\"oshm:HTd/Ncmsa\">lumen</w>."
+  },
+  {
+    "name": "morphology codes that differ only in case, and an Aramaic one",
+    "osis": "Poika kantoi korin, kori kannettiin kuninkaalle.",
+    "tokens": [
+      "Poika",
+      "kantoi",
+      "korin",
+      "kori",
+      "kannettiin",
+      "kuninkaalle"
+    ],
+    "chk": 3793863787,
+    "tags": "1=H5375/HVqp3ms;4=H5375/HVQp3ms;5=H4430/AR/Ncmsd/Td",
+    "expectedOsis": "Poika <w lemma=\"strong:H05375\" morph=\"oshm:HVqp3ms\">kantoi</w> korin, kori <w lemma=\"strong:H05375\" morph=\"oshm:HVQp3ms\">kannettiin</w> <w lemma=\"strong:H04430\" morph=\"oshm:AR/Ncmsd/Td\">kuninkaalle</w>."
   }
 ]

@@ -94,8 +94,17 @@ class StrongsFormatTest {
     )
 
     @Test
-    fun hebrewWithMorphIsAccepted() =
-        assertEquals(listOf(TagEntry(listOf(0), listOf(plain("H1")), listOf("N"))), StrongsTags.parse("0=H1/N"))
+    fun hebrewMorphIsTheCodeOfTheWholeWord() = assertEquals(
+        listOf(
+            TagEntry(listOf(0), listOf(plain("H559")), listOf("HC/Vqw3ms")),
+            TagEntry(
+                listOf(1),
+                listOf(TaggedNumber("H776", null, true, listOf("H127")), plain("H4430"), plain("G935")),
+                listOf("HR/Ncfsa", "AR/Ncmsd/Td", "N-NSM"),
+            ),
+        ),
+        StrongsTags.parse("0=H559/HC/Vqw3ms;1=H776?H127+H4430+G935/HR/Ncfsa+AR/Ncmsd/Td+N-NSM"),
+    )
 
     @Test
     fun largestIndexIsAccepted() =
@@ -112,7 +121,11 @@ class StrongsFormatTest {
         "=H1", "H1", "+1=H1", "01=H1", "\u0661=H1", "1,=H1", ",1=H1", "2,1=H1", "1,1=H1", "2147483648=H1",
         "99999999999999999999=H1", "1,3=H1;3=H2", "1,3=H1;2,3=H2",
         // morphs
-        "1=G1/", "1=G1/N+", "1=G1/N+N", "1=G1/N_N", "1=G1/N/N", "1=G1/\u00C4",
+        "1=G1/", "1=G1/ADV+", "1=G1/ADV+ADV", "1=G1/N_N", "1=G1/ADV/ADV", "1=G1/\u00C4DV", "1=G1/N-", "1=G1/-ADV", "1=G1/adv",
+        // the kind of the code is not that of the number
+        "1=G1/HNp", "1=G1/HR", "1=G1/HC/Vqw3ms", "1=H1/ADV", "1=H1/HEB", "1=H1/ARAM", "1=H1/N-NSM", "1=H1+G1/N-NSM+HNp",
+        "1=H1/", "1=H1/HNp/", "1=H1//HNp", "1=H1/H", "1=H1/H/Np", "1=H1/XNp", "1=H1/hNp", "1=H1/HNP", "1=H1/HV", "1=H1/HVq",
+        "1=H1/HNp+", "1=H1+H2/HNp", "1=H1/HNp+HNp", "1=H1/HN-p", "1=H1/HN\u0661",
         // separators
         ";", "1=H1;", ";1=H1", "1=H1;;2=H2", "1=H1=H2", " 1=H1", "1=H1 ", "1=H1\n", "1=H1; 2=H2",
     ).forEach { assertNull(StrongsTags.parse(it), it) }

@@ -451,6 +451,9 @@ private constructor() {
         const val LEMMA_MISC = "lemma:"
         const val MORPH_ROBINSONS = "robinson:"
 
+        /** Code of a whole Hebrew word, as the module OSHB writes it and the dictionary OSHM explains it. */
+        const val MORPH_OSHM = "oshm:"
+
         /**
          * Constant for Strong's numbering morphology
          */

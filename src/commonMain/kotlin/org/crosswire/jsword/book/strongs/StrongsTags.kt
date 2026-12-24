@@ -11,7 +11,8 @@ data class TaggedNumber(val number: String, val base: String?, val unsure: Boole
 /**
  * The numbers of one or more tokens; every token in [indexes] gets all of [numbers].
  *
- * @property morphs Robinson codes, either empty or one for each of [numbers] in the same order
+ * @property morphs codes, either empty or one for each of [numbers] in the same order: a Robinson code (`N-NSF`) for a
+ * Greek number, the OSHM code of the whole written word (`HC/Vqw3ms`) for a Hebrew one
  */
 data class TagEntry(val indexes: List<Int>, val numbers: List<TaggedNumber>, val morphs: List<String>)
 
@@ -23,7 +24,9 @@ object StrongsTags {
     // No repeated groups: each repetition takes stack, and an overflow is not an exception that a reader could catch.
     private val index = Regex("0|[1-9][0-9]*")
     private val number = Regex("[HG][1-9][0-9]*")
-    private val morph = Regex("[A-Za-z0-9-]+")
+    private val robinsonPart = Regex("[A-Z0-9]+")
+    // The language and the first part of speech, and any later part. Only a verb has a second capital letter (the stem).
+    private val oshmPart = Regex("[ACDNPRST][a-z0-9]*|V[A-Za-z][a-z0-9]+")
 
     /**
      * The entries of [tags] in their written order, or null when any part of it breaks the format. Reading is strict
@@ -44,13 +47,21 @@ object StrongsTags {
         val indexes = sides[0].split(',').map { parseIndex(it) ?: return null }
         if (!isAscending(indexes)) return null
 
-        val body = sides[1].split('/')
-        if (body.size > 2) return null
+        // Later slashes belong to the codes of Hebrew words.
+        val body = sides[1].split('/', limit = 2)
         val numbers = body[0].split('+').map { parseNumber(it) ?: return null }
         val morphs = body.getOrNull(1)?.split('+').orEmpty()
-        if (body.size == 2 && (morphs.size != numbers.size || !morphs.all(morph::matches))) return null
+        if (body.size == 2 && (morphs.size != numbers.size || !numbers.indices.all { fits(numbers[it].number, morphs[it]) })) return null
         return TagEntry(indexes, numbers, morphs)
     }
+
+    /** Whether [morph] is of the kind that belongs to [number]. No text is a code of both kinds. */
+    private fun fits(number: String, morph: String): Boolean =
+        if (number[0] == 'H') {
+            (morph.startsWith('H') || morph.startsWith('A')) && morph.substring(1).split('/').all(oshmPart::matches)
+        } else {
+            morph.length >= 3 && morph.split('-').all(robinsonPart::matches)
+        }
 
     /** Null also for an index too big for an Int. */
     private fun parseIndex(text: String): Int? = if (index.matches(text)) text.toIntOrNull() else null

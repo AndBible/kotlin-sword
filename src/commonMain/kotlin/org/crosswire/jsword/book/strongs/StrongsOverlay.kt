@@ -190,7 +190,9 @@ private fun divide(node: Text, words: List<Pair<StrongsToken, TagEntry>>): List<
 private fun wordElement(entry: TagEntry): Element = AddedWord().apply {
     setAttribute(OSISUtil.ATTRIBUTE_W_LEMMA, entry.numbers.joinToString(" ", transform = ::lemma))
     if (entry.morphs.isNotEmpty()) {
-        setAttribute(OSISUtil.ATTRIBUTE_W_MORPH, entry.morphs.joinToString(" ") { "robinson:$it" })
+        setAttribute(OSISUtil.ATTRIBUTE_W_MORPH, entry.numbers.zip(entry.morphs).joinToString(" ") { (tagged, morph) ->
+            (if (tagged.number[0] == 'H') OSISUtil.MORPH_OSHM else OSISUtil.MORPH_ROBINSONS) + morph
+        })
     }
 }
 
