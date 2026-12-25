@@ -929,3 +929,7 @@ org.crosswire.common.util.NetUtil + M public static filePathOf(java.lang.String,
 org.crosswire.common.util.NetUtil + M public static fileUriPathOf(okio.Path,boolean,java.lang.String): java.lang.String throws [] # Windows: okio Path to the path of a file: URI (C:\x -> /C:/x), reverse of filePathOf
 org.crosswire.common.util.NetUtil + M public static fileKUri(okio.Path,boolean,java.lang.String): java.net.URI throws [] # file: KUri for an okio Path, Windows-aware (separator injectable for tests)
 org.crosswire.jsword.book.OSISUtil + F public static final MORPH_OSHM: java.lang.String = oshm: # AndBible/and-bible#835: prefix of a Hebrew morphology code (OSHM dictionary), beside MORPH_ROBINSONS
+org.crosswire.common.util.WebResource + M public final getCopyTimeout(): java.lang.Integer throws [] # AndBible/and-bible#4379: a longer idle timeout for the transfer of a book than for catalogs and metadata
+org.crosswire.common.util.WebResource + M public final setCopyTimeout(java.lang.Integer): void throws [] # AndBible/and-bible#4379: a longer idle timeout for the transfer of a book than for catalogs and metadata
+org.crosswire.common.util.WebResource + M public static getTransferTimeout(): int throws [] # AndBible/and-bible#4379: a longer idle timeout for the transfer of a book than for catalogs and metadata
+org.crosswire.common.util.WebResource + M public static setTransferTimeout(int): void throws [] # AndBible/and-bible#4379: a longer idle timeout for the transfer of a book than for catalogs and metadata
