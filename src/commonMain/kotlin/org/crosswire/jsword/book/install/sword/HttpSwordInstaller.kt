@@ -106,6 +106,8 @@ open class HttpSwordInstaller : AbstractSwordInstaller() {
         }
 
         val wr = WebResource(uri, proxyHost, proxyPort)
+        // A catalog must fail quickly when a repository does not answer; a book may take its time.
+        if (!uri.getPath().orEmpty().endsWith(FILE_LIST_GZ)) wr.copyTimeout = WebResource.getTransferTimeout()
         wr.copy(dest, job)
         wr.shutdown()
     }

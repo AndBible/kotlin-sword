@@ -72,4 +72,25 @@ class HttpsSwordInstallerPortTest {
     @Test fun bracketedIpv6WithPortKeepsPort() {
         assertEquals("https://[::1]:8443/packages/KJV.zip", installer("[::1]:8443").toRemoteURI(book("KJV")).toString())
     }
+
+    /** and-bible #4379: only the transfer of a book gets the long timeout; a catalog still fails quickly. */
+    @Test fun aBookIsDownloadedWithTheTransferTimeoutAndACatalogWithTheDefaultOne() {
+        val timeouts = mutableMapOf<String, Int>()
+        WebResource.transport = object : HttpTransport {
+            override suspend fun head(uri: KUri, timeoutMs: Int): HttpHead = HttpHead(200, null, 0, 1L)
+            override suspend fun get(uri: KUri, timeoutMs: Int): HttpBody {
+                timeouts[uri.toString().substringAfterLast('/')] = timeoutMs
+                throw okio.IOException("no network")
+            }
+        }
+        val i = object : HttpsSwordInstaller() {
+            suspend fun fetch(dir: String, file: String) = runCatching { download(null, dir, file, KUri("file:///tmp/unused")) }
+            val catalogFile get() = FILE_LIST_GZ
+        }.apply { setHost("example.org") }
+        runBlocking {
+            i.fetch("/packages", "KJV.zip")
+            i.fetch("/", i.catalogFile)
+        }
+        assertEquals(mapOf("KJV.zip" to 30_000, "mods.d.tar.gz" to WebResource.getTimeout()), timeouts)
+    }
 }

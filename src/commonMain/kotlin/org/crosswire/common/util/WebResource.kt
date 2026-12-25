@@ -188,7 +188,7 @@ open class WebResource {
         var statusCode = 0
 
         try {
-            `in` = requireTransport().get(uri!!, timeout)
+            `in` = requireTransport().get(uri!!, copyTimeout ?: timeout)
             // Initialize the meter, if present
             if (meter != null) {
                 // Find out how big it is
@@ -243,6 +243,13 @@ open class WebResource {
     }
 
     private var uri: KUri?
+
+    /**
+     * How long, in milliseconds, [copy] waits for the server to send more data; null means the default timeout.
+     * Set it for a large file, where a pause on a slow connection must not end the transfer. Requests for metadata
+     * keep the default timeout.
+     */
+    var copyTimeout: Int? = null
     //private CloseableHttpClient client;
 
     companion object {
@@ -273,6 +280,20 @@ open class WebResource {
         fun setTimeout(timeout: Int) {
             WebResource.timeout = timeout
         }
+
+        /**
+         * How long, in milliseconds, the server may send nothing during the transfer of a book (see [copyTimeout]).
+         * Much longer than [getTimeout], which also covers catalogs and metadata: there a quick failure matters more.
+         */
+        @JvmStatic
+        fun getTransferTimeout(): Int = transferTimeout
+
+        @JvmStatic
+        fun setTransferTimeout(timeout: Int) {
+            transferTimeout = timeout
+        }
+
+        private var transferTimeout = 30_000
 
         /**
          * Define a 750 ms timeout to get a connection
