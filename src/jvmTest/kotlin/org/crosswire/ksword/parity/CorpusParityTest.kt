@@ -5,6 +5,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import org.crosswire.jsword.passage.PassageKeyFactory
+import org.crosswire.jsword.passage.Verse
+import org.crosswire.jsword.passage.VerseFactory
+import org.crosswire.jsword.versification.system.Versifications
 
 /**
  * Oracle vs current over real modules, a passage corpus, all versifications, confs
@@ -160,8 +164,60 @@ class CorpusParityTest {
             assertTrue(fi.second.lines().any { it.contains(" => ") && !it.contains(" => !") }, "current parseAllFi $v never succeeded")
             assertSameLines("parse(fi) $v", fi)
             assertSameLines("tally $v", both("passage.tally", v, refs))
-            assertSameLines("mapKjv $v", both("v11n.mapKjv", v, refs))
+            assertSameMapping(v, both("v11n.mapKjv", v, refs))
         }
+    }
+
+    /** A corrected verse of a mapping table: `V11N <versification> <verse>: <baseline KJV verses> -> <current>`. */
+    private data class MappingDifference(val v11n: String, val verse: String, val baseline: String, val current: String)
+
+    private val approvedMappings: List<MappingDifference> by lazy {
+        val entry = Regex("""V11N (\S+) (\S+): (.+) -> (.+)""")
+        File(System.getProperty("ksword.projectDir") ?: error("ksword.projectDir is not set"), "parity/approved-differences.md").readLines()
+            .filter { it.startsWith("V11N ") }
+            .map { line ->
+                val (v11n, verse, baseline, current) = (entry.matchEntire(line) ?: error("unreadable entry: $line")).destructured
+                MappingDifference(v11n, verse, baseline, current)
+            }
+    }
+
+    /**
+     * The passage lines are equal except where the passage holds a verse whose mapping was corrected on purpose;
+     * [everyVerseMapsLikeTheBaselineExceptTheApprovedOnes] pins what such a verse maps to.
+     */
+    private fun assertSameMapping(v11n: String, pair: Pair<String, String>) {
+        val (a, b) = pair.toList().map { it.lines() }
+        assertEquals(a.size, b.size, "mapKjv $v11n")
+        val versification = Versifications.instance().getVersification(v11n)!!
+        val corrected = approvedMappings.filter { it.v11n == v11n }
+            .map { VerseFactory.fromString(versification, it.verse) }
+        fun holdsCorrected(line: String) = runCatching {
+            val passage = PassageKeyFactory.instance().getKey(versification, line.substringBeforeLast(" => "))
+            corrected.any { passage.contains(it) }
+        }.getOrDefault(false)
+        val kept = a.indices.filter { a[it] == b[it] || !holdsCorrected(a[it]) }
+        assertSameLines("mapKjv $v11n", kept.joinToString("\n") { a[it] } to kept.joinToString("\n") { b[it] })
+    }
+
+    /** Every verse of every versification that has a mapping table. The approved differences are exact: a missing and a stale entry both fail. */
+    @Test
+    fun everyVerseMapsLikeTheBaselineExceptTheApprovedOnes() {
+        val tables = listOf("Catholic", "Catholic2", "German", "Leningrad", "Luther", "MT", "NRSV", "NRSVA", "Segond", "Synodal", "SynodalProt", "Vulg")
+        val found = tables.flatMap { v ->
+            val v11n = Versifications.instance().getVersification(v)!!
+            val verses = (1..v11n.maximumOrdinal()).map { Verse(v11n, it) }.filter { it.chapter > 0 }
+            val (a, b) = both("v11n.mapKjv", v, verses.joinToString("\n") { it.getOsisID() }).toList().map { it.lines() }
+            assertEquals(verses.size, a.count { it.isNotEmpty() }, v)
+            assertEquals(a.size, b.size, v)
+            // A failure counts by its type: the message of a ClassCastException names the class loader.
+            fun outcome(line: String) = line.substringAfter(" => ").ifEmpty { "(none)" }.let { if (it[0] == '!') it.substringBefore(':') else it }
+            a.indices.filter { a[it] != b[it] }.map { i ->
+                MappingDifference(v, verses[i].getOsisID(), outcome(a[i]), outcome(b[i]))
+            }.filter { it.baseline != it.current }
+        }
+        assertTrue(approvedMappings.size > 60, "the approved list was not read")
+        fun text(differences: List<MappingDifference>) = differences.map { "V11N ${it.v11n} ${it.verse}: ${it.baseline} -> ${it.current}" }.sorted().joinToString("\n")
+        assertEquals(text(approvedMappings), text(found))
     }
 
     @Test

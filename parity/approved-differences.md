@@ -77,3 +77,94 @@ user first (spec 6.3).
 ### Cases
 
 _None yet._
+
+## Versification mappings (`CorpusParityTest`)
+
+The baseline carries JSword's mapping tables with their errors. The verses below are corrected (AndBible/and-bible#4471,
+AndBible/and-bible#4449). `CorpusParityTest` compares every verse of every versification with a table and accepts exactly these:
+`V11N <versification> <verse>: <baseline KJV verses> -> <current>` at the start of a line (`(none)`: no verse). A passage of
+the reference corpus may differ only when it holds one of them. Approved: user, 2027-01-01 (the design's table, all rows).
+
+- Catholic, Catholic2, Hos 12:2-15: the rule pointed at Hos 1, which has only 11 verses. Same correction as
+  [crosswire/jsword#161](https://github.com/crosswire/jsword/pull/161).
+- Synodal, SynodalProt, Ps 12:6: the rule's range ran backwards (`Ps.13.5-Ps.12.6`). Same correction as
+  [crosswire/jsword#161](https://github.com/crosswire/jsword/pull/161).
+- Synodal, SynodalProt, German, Luther, 2 Cor 13:12: it holds KJV 13:12 and 13:13.
+- German, Luther, Ps 51, 52, 54, 60: the title fills two verses. 1 Sam 21:15: a stray rule added KJV 21:15.
+- Leningrad, MT, Neh 7:68: the codex lacks KJV 7:68.
+- Segond, Ps 22:1-2, 54:2, 68:2, 69:2, Isa 64:1: wrong psalm or verse number. Mark 11:0: a rule for the verse 10:53, which this
+  versification does not have (named in [crosswire/jsword#161](https://github.com/crosswire/jsword/pull/161)), landed on it.
+- Vulg, Ps 3:9, 4:1-8 and 98: no rules. Ps 28:1: KJV 29:1 was missing from its range.
+
+V11N Catholic Hos.12.2: Hos.1.1 -> Hos.12.1
+V11N Catholic Hos.12.3: Hos.1.2 -> Hos.12.2
+V11N Catholic Hos.12.4: Hos.1.3 -> Hos.12.3
+V11N Catholic Hos.12.5: Hos.1.4 -> Hos.12.4
+V11N Catholic Hos.12.6: Hos.1.5 -> Hos.12.5
+V11N Catholic Hos.12.7: Hos.1.6 -> Hos.12.6
+V11N Catholic Hos.12.8: Hos.1.7 -> Hos.12.7
+V11N Catholic Hos.12.9: Hos.1.8 -> Hos.12.8
+V11N Catholic Hos.12.10: Hos.1.9 -> Hos.12.9
+V11N Catholic Hos.12.11: Hos.1.10 -> Hos.12.10
+V11N Catholic Hos.12.12: Hos.1.11 -> Hos.12.11
+V11N Catholic Hos.12.13: Hos.2.0 -> Hos.12.12
+V11N Catholic Hos.12.14: Hos.2.1 -> Hos.12.13
+V11N Catholic Hos.12.15: Hos.2.2 -> Hos.12.14
+V11N Catholic2 Hos.12.2: Hos.1.1 -> Hos.12.1
+V11N Catholic2 Hos.12.3: Hos.1.2 -> Hos.12.2
+V11N Catholic2 Hos.12.4: Hos.1.3 -> Hos.12.3
+V11N Catholic2 Hos.12.5: Hos.1.4 -> Hos.12.4
+V11N Catholic2 Hos.12.6: Hos.1.5 -> Hos.12.5
+V11N Catholic2 Hos.12.7: Hos.1.6 -> Hos.12.6
+V11N Catholic2 Hos.12.8: Hos.1.7 -> Hos.12.7
+V11N Catholic2 Hos.12.9: Hos.1.8 -> Hos.12.8
+V11N Catholic2 Hos.12.10: Hos.1.9 -> Hos.12.9
+V11N Catholic2 Hos.12.11: Hos.1.10 -> Hos.12.10
+V11N Catholic2 Hos.12.12: Hos.1.11 -> Hos.12.11
+V11N Catholic2 Hos.12.13: Hos.2.0 -> Hos.12.12
+V11N Catholic2 Hos.12.14: Hos.2.1 -> Hos.12.13
+V11N Catholic2 Hos.12.15: Hos.2.2 -> Hos.12.14
+V11N German 1Sam.21.15: 1Sam.21.14-1Sam.21.15 -> 1Sam.21.14
+V11N German 2Cor.13.12: 2Cor.13.13 -> 2Cor.13.12-2Cor.13.13
+V11N German Ps.51.2: Ps.51.1 -> Ps.51.0
+V11N German Ps.52.2: Ps.52.1 -> Ps.52.0
+V11N German Ps.54.2: Ps.54.1 -> Ps.54.0
+V11N German Ps.60.2: Ps.60.1 -> Ps.60.0
+V11N Leningrad Neh.7.68: Neh.7.68-Neh.7.69 -> Neh.7.69
+V11N Luther 1Sam.21.15: 1Sam.21.14-1Sam.21.15 -> 1Sam.21.14
+V11N Luther 2Cor.13.12: 2Cor.13.13 -> 2Cor.13.12-2Cor.13.13
+V11N Luther Ps.51.2: Ps.51.1 -> Ps.51.0
+V11N Luther Ps.52.2: Ps.52.1 -> Ps.52.0
+V11N Luther Ps.54.2: Ps.54.1 -> Ps.54.0
+V11N Luther Ps.60.2: Ps.60.1 -> Ps.60.0
+V11N MT Neh.7.68: Neh.7.68-Neh.7.69 -> Neh.7.69
+V11N Segond Isa.64.1: Isa.64.1 -> Isa.64.2
+V11N Segond Mark.11.0: Mark.10.52 -> Mark.11.0
+V11N Segond Ps.22.1: Ps.21.1 -> Ps.22.1
+V11N Segond Ps.22.2: Ps.21.1 -> Ps.22.1
+V11N Segond Ps.54.2: Ps.54.2 -> Ps.54.1
+V11N Segond Ps.68.2: Ps.68.2 -> Ps.68.1
+V11N Segond Ps.69.2: Ps.69.2 -> Ps.69.1
+V11N Synodal 2Cor.13.12: 2Cor.13.13 -> 2Cor.13.12-2Cor.13.13
+V11N Synodal Ps.12.6: Ps.12.6-Ps.13.5 -> Ps.13.5-Ps.13.6
+V11N SynodalProt 2Cor.13.12: 2Cor.13.13 -> 2Cor.13.12-2Cor.13.13
+V11N SynodalProt Ps.12.6: Ps.12.6-Ps.13.5 -> Ps.13.5-Ps.13.6
+V11N Vulg Ps.3.9: (none) -> Ps.3.8
+V11N Vulg Ps.4.1: Ps.4.1 -> Ps.4.0
+V11N Vulg Ps.4.2: Ps.4.2 -> Ps.4.1
+V11N Vulg Ps.4.3: Ps.4.3 -> Ps.4.2
+V11N Vulg Ps.4.4: Ps.4.4 -> Ps.4.3
+V11N Vulg Ps.4.5: Ps.4.5 -> Ps.4.4
+V11N Vulg Ps.4.6: Ps.4.6 -> Ps.4.5
+V11N Vulg Ps.4.7: Ps.4.7 -> Ps.4.6
+V11N Vulg Ps.4.8: Ps.4.8 -> Ps.4.7
+V11N Vulg Ps.28.1: Ps.29.0 -> Ps.29.0-Ps.29.1
+V11N Vulg Ps.98.1: Ps.98.1 -> Ps.99.1
+V11N Vulg Ps.98.2: Ps.98.2 -> Ps.99.2
+V11N Vulg Ps.98.3: Ps.98.3 -> Ps.99.3
+V11N Vulg Ps.98.4: Ps.98.4 -> Ps.99.4
+V11N Vulg Ps.98.5: Ps.98.5 -> Ps.99.5
+V11N Vulg Ps.98.6: Ps.98.6 -> Ps.99.6
+V11N Vulg Ps.98.7: Ps.98.7 -> Ps.99.7
+V11N Vulg Ps.98.8: Ps.98.8 -> Ps.99.8
+V11N Vulg Ps.98.9: Ps.98.9 -> Ps.99.9

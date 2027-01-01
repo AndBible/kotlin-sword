@@ -99,6 +99,112 @@ class VersificationsMapperTest {
         doTest(SYNODAL, "Ps.49.1", KJVA, "Ps.50.0-Ps.50.1")
     }
 
+    /** jsword#161. */
+    @Test
+    fun testSynodalPsalm12Verse6(){
+        for (synodal in listOf(SYNODAL, v11n("SynodalProt"))) {
+            doTest(synodal, "Ps.12.6", KJVA, "Ps.13.5-Ps.13.6")
+            doTest(KJVA, "Ps.13.5", synodal, "Ps.12.6")
+            doTest(KJVA, "Ps.13.6", synodal, "Ps.12.6")
+            doTest(KJVA, "Ps.12.6", synodal, "Ps.11.7")
+        }
+    }
+
+    /** jsword#161. */
+    @Test
+    fun testCatholicHosea12(){
+        for (catholic in listOf(CATHOLIC, CATHOLIC2)) {
+            doTest(catholic, "Hos.12.1", KJVA, "Hos.11.12")
+            doTestRange(catholic, "Hos.12", 2..15, "Hos.12", 1)
+            doTest(KJVA, "Hos.1.1", catholic, "Hos.1.1")
+            doTest(KJVA, "Hos.1.9", catholic, "Hos.1.9")
+            doTest(KJVA, "Hos.2.1", catholic, "Hos.2.3")
+        }
+    }
+
+    @Test
+    fun testSegondPsalmsAndIsaiah64(){
+        val segond = v11n("Segond")
+        for (psalm in listOf(22, 54, 68, 69)) {
+            doTest(segond, "Ps.$psalm.1", KJVA, "Ps.$psalm.1")
+            doTest(segond, "Ps.$psalm.2", KJVA, "Ps.$psalm.1")
+            // The title and the first verse; the title of Ps 54 fills two.
+            doTest(KJVA, "Ps.$psalm.1", segond, "Ps.$psalm.1-Ps.$psalm.${if (psalm == 54) 3 else 2}")
+        }
+        doTest(segond, "Ps.22.3", KJVA, "Ps.22.2")
+        doTest(KJVA, "Ps.21.1", segond, "Ps.21.1-Ps.21.2")
+        doTest(segond, "Isa.63.19", KJVA, "Isa.63.19 Isa.64.1")
+        doTestRange(segond, "Isa.64", 1..11, "Isa.64", 2)
+        doTest(segond, "Mark.10.52", KJVA, "Mark.10.52")
+        doTest(segond, "Mark.11.1", KJVA, "Mark.11.1")
+        doTest(KJVA, "Mark.10.52", segond, "Mark.10.52")
+    }
+
+    @Test
+    fun testGermanPsalmTitlesOfTwoVerses(){
+        for (german in listOf(v11n("German"), v11n("Luther"))) {
+            for (psalm in listOf(51, 52, 54, 60)) {
+                doTest(german, "Ps.$psalm.1", KJVA, "Ps.$psalm.0")
+                doTest(german, "Ps.$psalm.2", KJVA, "Ps.$psalm.0")
+                doTest(german, "Ps.$psalm.3", KJVA, "Ps.$psalm.1")
+                doTest(KJVA, "Ps.$psalm.0", german, "Ps.$psalm.1-Ps.$psalm.2")
+                doTest(KJVA, "Ps.$psalm.1", german, "Ps.$psalm.3")
+            }
+        }
+    }
+
+    @Test
+    fun testGerman1Samuel21And2Corinthians13(){
+        for (german in listOf(v11n("German"), v11n("Luther"))) {
+            doTest(german, "1Sam.21.15", KJVA, "1Sam.21.14")
+            doTest(german, "1Sam.21.16", KJVA, "1Sam.21.15")
+            doTest(KJVA, "1Sam.21.14", german, "1Sam.21.15")
+            doTest(KJVA, "1Sam.21.15", german, "1Sam.21.16")
+            doTest(german, "2Cor.13.12", KJVA, "2Cor.13.12-2Cor.13.13")
+            doTest(german, "2Cor.13.13", KJVA, "2Cor.13.14")
+            doTest(KJVA, "2Cor.13.12", german, "2Cor.13.12")
+            doTest(KJVA, "2Cor.13.13", german, "2Cor.13.12")
+            doTest(KJVA, "2Cor.13.14", german, "2Cor.13.13")
+        }
+    }
+
+    @Test
+    fun testSynodal2Corinthians13(){
+        for (synodal in listOf(SYNODAL, v11n("SynodalProt"))) {
+            doTest(synodal, "2Cor.13.12", KJVA, "2Cor.13.12-2Cor.13.13")
+            doTest(synodal, "2Cor.13.13", KJVA, "2Cor.13.14")
+            doTest(KJVA, "2Cor.13.12", synodal, "2Cor.13.12")
+            doTest(KJVA, "2Cor.13.13", synodal, "2Cor.13.12")
+            doTest(KJVA, "2Cor.13.14", synodal, "2Cor.13.13")
+        }
+    }
+
+    /** The codex has no KJV Neh 7:68 (horses and mules); its 7:68 is KJV 7:69 (camels and donkeys). */
+    @Test
+    fun testLeningradNehemiah7(){
+        for (hebrew in listOf(v11n("Leningrad"), v11n("MT"))) {
+            doTest(hebrew, "Neh.7.67", KJVA, "Neh.7.67")
+            doTest(hebrew, "Neh.7.68", KJVA, "Neh.7.69")
+            doTest(hebrew, "Neh.7.69", KJVA, "Neh.7.70")
+            doTest(KJVA, "Neh.7.69", hebrew, "Neh.7.68")
+        }
+    }
+
+    @Test
+    fun testVulgatePsalms(){
+        val vulgate = v11n("Vulg")
+        doTest(vulgate, "Ps.3.1", KJVA, "Ps.3.0")
+        doTest(vulgate, "Ps.3.9", KJVA, "Ps.3.8")
+        doTest(KJVA, "Ps.3.8", vulgate, "Ps.3.9")
+        doTest(vulgate, "Ps.4.1", KJVA, "Ps.4.0")
+        doTestRange(vulgate, "Ps.4", 2..8, "Ps.4", 1)
+        doTest(KJVA, "Ps.4.8", vulgate, "Ps.4.9-Ps.4.10")
+        doTest(vulgate, "Ps.28.1", KJVA, "Ps.29.0-Ps.29.1")
+        doTest(KJVA, "Ps.29.1", vulgate, "Ps.28.1")
+        doTestRange(vulgate, "Ps.98", 1..9, "Ps.99", 1)
+        doTest(KJVA, "Ps.98.1", vulgate, "Ps.97.1")
+    }
+
     /**
      * Tests that we can resolve an entire passage
      *
@@ -111,6 +217,16 @@ class VersificationsMapperTest {
 
         assertEquals("Gen.32", k.getOsisRef())
         assertVersification(CATHOLIC2, k)
+    }
+
+    private fun v11n(name: String): Versification = Versifications.instance().getVersification(name)!!
+
+    /** Each verse of [sourceVerses] in chapter [source] maps to one KJVA verse of chapter [target], counted from [firstTarget], and back. */
+    private fun doTestRange(sourceV11n: Versification, source: String, sourceVerses: IntRange, target: String, firstTarget: Int){
+        for ((i, verse) in sourceVerses.withIndex()) {
+            doTest(sourceV11n, "$source.$verse", KJVA, "$target.${firstTarget + i}")
+            doTest(KJVA, "$target.${firstTarget + i}", sourceV11n, "$source.$verse")
+        }
     }
 
     /**
