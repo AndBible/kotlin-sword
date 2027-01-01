@@ -95,6 +95,9 @@ the reference corpus may differ only when it holds one of them. Approved: user, 
 - Segond, Ps 22:1-2, 54:2, 68:2, 69:2, Isa 64:1: wrong psalm or verse number. Mark 11:0: a rule for the verse 10:53, which this
   versification does not have (named in [crosswire/jsword#161](https://github.com/crosswire/jsword/pull/161)), landed on it.
 - Vulg, Ps 3:9, 4:1-8 and 98: no rules. Ps 28:1: KJV 29:1 was missing from its range.
+- Synodal, SynodalProt, 1 Kgs 18:34 (AndBible/and-bible#4483): the rule `1Kgs.18.33!b-1Kgs.18.34` was a range that begins with a
+  part of a verse, which the mapper does not support. Every conversion but the one to KJVA threw (`!` is the type of the
+  exception). It is two rules now, as in Leningrad and MT. The KJVA verses are 18:33-34 as before.
 
 V11N Catholic Hos.12.2: Hos.1.1 -> Hos.12.1
 V11N Catholic Hos.12.3: Hos.1.2 -> Hos.12.2
@@ -145,8 +148,10 @@ V11N Segond Ps.22.2: Ps.21.1 -> Ps.22.1
 V11N Segond Ps.54.2: Ps.54.2 -> Ps.54.1
 V11N Segond Ps.68.2: Ps.68.2 -> Ps.68.1
 V11N Segond Ps.69.2: Ps.69.2 -> Ps.69.1
+V11N Synodal 1Kgs.18.34: !java.lang.ClassCastException -> 1Kgs.18.33-1Kgs.18.34
 V11N Synodal 2Cor.13.12: 2Cor.13.13 -> 2Cor.13.12-2Cor.13.13
 V11N Synodal Ps.12.6: Ps.12.6-Ps.13.5 -> Ps.13.5-Ps.13.6
+V11N SynodalProt 1Kgs.18.34: !java.lang.ClassCastException -> 1Kgs.18.33-1Kgs.18.34
 V11N SynodalProt 2Cor.13.12: 2Cor.13.13 -> 2Cor.13.12-2Cor.13.13
 V11N SynodalProt Ps.12.6: Ps.12.6-Ps.13.5 -> Ps.13.5-Ps.13.6
 V11N Vulg Ps.3.9: (none) -> Ps.3.8

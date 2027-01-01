@@ -205,6 +205,21 @@ class VersificationsMapperTest {
         doTest(KJVA, "Ps.98.1", vulgate, "Ps.97.1")
     }
 
+    /** AndBible/and-bible#4483: the rule was a range that began with a part of a verse, and unmapping it threw. */
+    @Test
+    fun testSynodal1Kings18Verse34(){
+        for (synodal in listOf(SYNODAL, v11n("SynodalProt"))) {
+            doTest(synodal, "1Kgs.18.34", KJVA, "1Kgs.18.33-1Kgs.18.34")
+            doTest(synodal, "1Kgs.18.34", v11n("KJV"), "1Kgs.18.33-1Kgs.18.34")
+            doTest(synodal, "1Kgs.18.34", v11n("NRSV"), "1Kgs.18.33-1Kgs.18.34")
+            // The Leningrad codex divides the two verses at the same place.
+            doTest(synodal, "1Kgs.18.34", v11n("Leningrad"), "1Kgs.18.34")
+            doTest(v11n("Leningrad"), "1Kgs.18.33", synodal, "1Kgs.18.33")
+            doTest(KJVA, "1Kgs.18.33", synodal, "1Kgs.18.33-1Kgs.18.34")
+            doTest(KJVA, "1Kgs.18.34", synodal, "1Kgs.18.34")
+        }
+    }
+
     /**
      * Tests that we can resolve an entire passage
      *
