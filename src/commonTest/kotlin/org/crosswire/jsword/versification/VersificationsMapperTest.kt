@@ -179,6 +179,19 @@ class VersificationsMapperTest {
         }
     }
 
+    /** Clementine Vulgate, Douay-Rheims and Crampon: 13:12 is the kiss and the greeting of the saints, 13:13 the blessing. */
+    @Test
+    fun testCatholicAndVulgate2Corinthians13(){
+        for (v11n in listOf(CATHOLIC, CATHOLIC2, v11n("Vulg"))) {
+            doTest(v11n, "2Cor.13.11", KJVA, "2Cor.13.11")
+            doTest(v11n, "2Cor.13.12", KJVA, "2Cor.13.12-2Cor.13.13")
+            doTest(v11n, "2Cor.13.13", KJVA, "2Cor.13.14")
+            doTest(KJVA, "2Cor.13.12", v11n, "2Cor.13.12")
+            doTest(KJVA, "2Cor.13.13", v11n, "2Cor.13.12")
+            doTest(KJVA, "2Cor.13.14", v11n, "2Cor.13.13")
+        }
+    }
+
     /** The codex has no KJV Neh 7:68 (horses and mules); its 7:68 is KJV 7:69 (camels and donkeys). */
     @Test
     fun testLeningradNehemiah7(){

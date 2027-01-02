@@ -98,7 +98,15 @@ the reference corpus may differ only when it holds one of them. Approved: user, 
 - Synodal, SynodalProt, 1 Kgs 18:34 (AndBible/and-bible#4483): the rule `1Kgs.18.33!b-1Kgs.18.34` was a range that begins with a
   part of a verse, which the mapper does not support. Every conversion but the one to KJVA threw (`!` is the type of the
   exception). It is two rules now, as in Leningrad and MT. The KJVA verses are 18:33-34 as before.
+- Catholic, Catholic2, Vulg, 2 Cor 13:12-13: no rules, so nothing reached KJV 13:14. 13:12 holds KJV 13:12 and 13:13. Read in the
+  Clementine Vulgate, the Douay-Rheims and Crampon 1923. Approved: user, 2027-01-02.
 
+V11N Catholic 2Cor.13.12: 2Cor.13.12 -> 2Cor.13.12-2Cor.13.13
+V11N Catholic 2Cor.13.13: 2Cor.13.13 -> 2Cor.13.14
+V11N Catholic2 2Cor.13.12: 2Cor.13.12 -> 2Cor.13.12-2Cor.13.13
+V11N Catholic2 2Cor.13.13: 2Cor.13.13 -> 2Cor.13.14
+V11N Vulg 2Cor.13.12: 2Cor.13.12 -> 2Cor.13.12-2Cor.13.13
+V11N Vulg 2Cor.13.13: 2Cor.13.13 -> 2Cor.13.14
 V11N Catholic Hos.12.2: Hos.1.1 -> Hos.12.1
 V11N Catholic Hos.12.3: Hos.1.2 -> Hos.12.2
 V11N Catholic Hos.12.4: Hos.1.3 -> Hos.12.3

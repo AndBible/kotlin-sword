@@ -58,8 +58,8 @@ class VersificationTablesTest {
      * Psalms the Vulg table has very few rules.
      */
     private val unreached = mapOf(
-        "Catholic" to "Bar.6.1 2Cor.13.14",
-        "Catholic2" to "Bar.6.1 2Cor.13.14",
+        "Catholic" to "Bar.6.1",
+        "Catholic2" to "Bar.6.1",
         "Leningrad" to "Neh.7.68",
         "Luther" to "Jdt.1.12-16 Jdt.2.19-28 Jdt.4.15 Jdt.6.21 Jdt.7.25-32 Jdt.8.29-36 Jdt.10.22-23 Jdt.11.18-23 Jdt.14.17-19 " +
             "AddEsth.8.1 AddEsth.9.1 AddEsth.10.1-13 AddEsth.11.1-12 AddEsth.12.1-6 AddEsth.13.1-18 AddEsth.14.1-19 " +
@@ -73,7 +73,7 @@ class VersificationTablesTest {
             "Judg.21.25 1Sam.23.29 1Chr.11.47 1Chr.20.8 Neh.3.32 Neh.12.47 Job.41.26-34 Job.42.17 Eccl.6.12 Song.1.17 " +
             "Jer.37.21 Ezek.2.10 Dan.4.35-37 Hos.13.16 Jonah.1.17 Hag.1.15 Jdt.1.13-16 Jdt.2.19-28 Jdt.7.26-32 " +
             "Jdt.8.35-36 Jdt.10.21-23 Jdt.11.22-23 Jdt.14.19 Wis.17.21 Wis.19.21-22 Sir.17.32 Sir.19.29-30 Sir.26.29 " +
-            "Bar.6.73 Matt.17.27 Mark.4.41 Mark.9.50 Acts.7.60 Acts.14.28 Acts.19.41 2Cor.13.14",
+            "Bar.6.73 Matt.17.27 Mark.4.41 Mark.9.50 Acts.7.60 Acts.14.28 Acts.19.41",
     )
 
     private class Rule(val line: String, val left: List<Verse?>, val kjv: List<Verse?>)
